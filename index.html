@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>🧪 Laboratorio de Química Virtual</title>
+<style>
+  :root{
+    --bg1:#0a1228; --bg2:#101a3a; --panel:#16234d; --panel2:#1d2e63;
+    --glass:rgba(150,200,255,.10); --glass-b:rgba(150,200,255,.30);
+    --azul:#3ba7ff; --azul-d:#1d6fd6; --verde:#2bd66f; --verde-d:#15a14f;
+    --rojo:#ff5a6e; --amarillo:#ffd23f; --naranja:#ff8c42; --morado:#a76bff;
+    --cyan:#34e3e3; --txt:#eaf2ff; --txt-soft:#aebfe0; --line:rgba(150,200,255,.18);
+    --ok:#2bd66f; --warn:#ffb02e;
+    --r:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--txt);
+    background:
+      radial-gradient(1200px 700px at 80% -10%, #1c2f6b 0%, transparent 60%),
+      radial-gradient(900px 600px at 0% 110%, #1a3a5e 0%, transparent 55%),
+      linear-gradient(160deg,var(--bg1),var(--bg2));
+    overflow-x:hidden; -webkit-text-size-adjust:100%;
+    min-height:100vh; min-height:100dvh;
+    overscroll-behavior:none; touch-action:manipulation;
+  }
+  /* burbujas de fondo (clima de laboratorio) */
+  .bg-bubbles{position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:0;}
+  .bg-bubbles span{position:absolute; bottom:-60px; border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(120,200,255,.10) 60%, transparent);
+    animation:rise linear infinite; opacity:.5;}
+  @keyframes rise{to{transform:translateY(-115vh) translateX(20px); opacity:0;}}
+
+  .wrap{position:relative; z-index:2; max-width:1000px; margin:0 auto; padding:14px 14px 60px;}
+
+  /* ===== HUD ===== */
+  .hud{position:sticky; top:0; z-index:30; backdrop-filter:blur(10px);
+    background:linear-gradient(180deg,rgba(10,18,40,.92),rgba(10,18,40,.66));
+    border-bottom:1px solid var(--line); padding:8px 10px; margin:-14px -14px 12px;}
+  .hud-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:center;}
+  .chip{display:flex; align-items:center; gap:6px; background:var(--glass);
+    border:1px solid var(--glass-b); padding:6px 11px; border-radius:999px;
+    font-weight:700; font-size:14px; white-space:nowrap;}
+  .chip b{font-variant-numeric:tabular-nums;}
+  .chip.score{color:var(--amarillo);}
+  .chip.tokens{color:#ffcf5c; background:rgba(255,207,92,.12); border-color:rgba(255,207,92,.4);}
+  .chip.tokens b{color:#fff;}
+  /* botón comprar pista */
+  .hint-bar{display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; margin:10px 0 2px;}
+  .btn-hint{appearance:none; border:none; cursor:pointer; font-family:inherit; font-weight:800; color:#3a2a00;
+    background:linear-gradient(180deg,#ffe082,#ffc233); padding:9px 16px; border-radius:12px; font-size:14px;
+    box-shadow:0 4px 0 #c79412, 0 8px 16px rgba(0,0,0,.3); transition:transform .08s, box-shadow .08s; user-select:none;
+    display:inline-flex; align-items:center; gap:7px;}
+  .btn-hint:active{transform:translateY(3px); box-shadow:0 1px 0 #c79412,0 4px 10px rgba(0,0,0,.3);}
+  .btn-hint:disabled{filter:grayscale(.7) opacity(.6); cursor:not-allowed; box-shadow:none;}
+  .hint-box{background:rgba(255,207,92,.12); border:1px solid rgba(255,207,92,.45); border-radius:13px;
+    padding:12px 14px; margin:10px 0 2px; font-size:14px; line-height:1.45; color:#ffe9b8; animation:popin .3s;}
+  .hint-box b{color:#ffd23f;}
+  @keyframes popin{from{opacity:0; transform:scale(.95)}to{opacity:1; transform:scale(1)}}
+  .token-tip{font-size:12px; color:var(--txt-soft); text-align:center;}
+  .chip.level{color:var(--cyan);}
+  .chip.lives{color:var(--rojo);}
+  .stars{letter-spacing:1px; font-size:14px;}
+  .progress{flex:1; min-width:120px; height:10px; background:rgba(255,255,255,.10);
+    border-radius:999px; overflow:hidden; border:1px solid var(--line);}
+  .progress > i{display:block; height:100%; width:0;
+    background:linear-gradient(90deg,var(--verde),var(--cyan)); transition:width .4s;}
+  .btn-sound{cursor:pointer; user-select:none;}
+
+  h1.title{font-size:clamp(26px,6vw,46px); text-align:center; margin:14px 0 2px; font-weight:900;
+    background:linear-gradient(90deg,#7fd4ff,#a76bff,#34e3e3); -webkit-background-clip:text;
+    background-clip:text; color:transparent; letter-spacing:.5px;}
+  .subtitle{text-align:center; color:var(--txt-soft); margin:0 0 14px; font-size:15px;}
+
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line); border-radius:var(--r); padding:18px;
+    box-shadow:0 14px 40px rgba(0,0,0,.35); margin-bottom:14px;}
+
+  .mission{display:flex; gap:10px; align-items:flex-start; background:var(--glass);
+    border:1px solid var(--glass-b); border-radius:14px; padding:12px 14px; margin-bottom:14px;}
+  .mission .ic{font-size:24px;}
+  .mission .tx{font-size:clamp(15px,3.6vw,19px); font-weight:700; line-height:1.3;}
+  .mission .tx small{display:block; font-weight:500; color:var(--txt-soft); font-size:13px; margin-top:3px;}
+
+  /* botones */
+  .btn{appearance:none; border:none; cursor:pointer; font-family:inherit; font-weight:800;
+    color:#fff; padding:13px 20px; border-radius:14px; font-size:16px;
+    background:linear-gradient(180deg,var(--azul),var(--azul-d));
+    box-shadow:0 6px 0 #0f4d99, 0 10px 22px rgba(0,0,0,.35); transition:transform .08s, box-shadow .08s;
+    user-select:none;}
+  .btn:active{transform:translateY(4px); box-shadow:0 2px 0 #0f4d99, 0 6px 14px rgba(0,0,0,.35);}
+  .btn.green{background:linear-gradient(180deg,var(--verde),var(--verde-d)); box-shadow:0 6px 0 #0c7a3a,0 10px 22px rgba(0,0,0,.35);}
+  .btn.ghost{background:rgba(255,255,255,.07); border:1px solid var(--glass-b); box-shadow:none;}
+  .btn.ghost:active{transform:translateY(2px);}
+  .btn.wide{width:100%;}
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap; justify-content:center;}
+
+  /* ===== Pantalla menú: mapa de niveles ===== */
+  .level-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px;}
+  .lvl{position:relative; border-radius:16px; padding:14px 12px 12px; cursor:pointer; overflow:hidden;
+    border:1px solid var(--line); background:linear-gradient(180deg,#1a2a59,#14224b);
+    transition:transform .12s, box-shadow .12s; min-height:118px; display:flex; flex-direction:column; gap:4px;}
+  .lvl:active{transform:scale(.97);}
+  .lvl.locked{filter:grayscale(.6) brightness(.65); cursor:not-allowed;}
+  .lvl .em{font-size:30px;}
+  .lvl .n{font-size:12px; color:var(--txt-soft); font-weight:700;}
+  .lvl .t{font-size:14px; font-weight:800; line-height:1.15;}
+  .lvl .lk{position:absolute; top:8px; right:9px; font-size:16px;}
+  .lvl .done{position:absolute; top:8px; right:9px; font-size:15px; color:var(--amarillo);}
+  .lvl::after{content:""; position:absolute; inset:0; background:linear-gradient(120deg,transparent 40%,rgba(255,255,255,.10) 50%,transparent 60%);
+    transform:translateX(-120%);}
+  .lvl:not(.locked):hover::after{transform:translateX(120%); transition:transform .8s;}
+
+  /* ===== mecánicas ===== */
+  .options{display:grid; gap:10px;}
+  .opt{display:flex; align-items:center; gap:12px; text-align:left; padding:14px 16px; border-radius:14px;
+    background:rgba(255,255,255,.05); border:1.5px solid var(--line); cursor:pointer; font-size:16px; font-weight:600;
+    transition:transform .08s, background .15s, border-color .15s; color:var(--txt);}
+  .opt:active{transform:scale(.98);}
+  .opt .oem{font-size:24px; flex-shrink:0;}
+  .opt.correct{background:rgba(43,214,111,.18); border-color:var(--verde);}
+  .opt.wrong{background:rgba(255,90,110,.18); border-color:var(--rojo); animation:shake .4s;}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+
+  /* drag drop zona (clasificar) */
+  .bins{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:6px;}
+  .bin{flex:1; min-width:130px; min-height:96px; border:2px dashed var(--glass-b); border-radius:16px;
+    padding:8px; text-align:center; background:rgba(255,255,255,.03); transition:background .15s, border-color .15s;}
+  .bin.hot{background:rgba(59,167,255,.18); border-color:var(--azul);}
+  .bin h4{margin:2px 0 6px; font-size:14px;}
+  .bin .got{display:flex; flex-wrap:wrap; gap:5px; justify-content:center;}
+  .pieces{display:flex; flex-wrap:wrap; gap:9px; justify-content:center; margin:12px 0;}
+  .piece{padding:10px 13px; border-radius:13px; background:linear-gradient(180deg,#23356e,#1a2a59);
+    border:1px solid var(--glass-b); font-weight:700; font-size:14px; cursor:grab; touch-action:none;
+    user-select:none; display:flex; align-items:center; gap:7px; box-shadow:0 4px 10px rgba(0,0,0,.3);}
+  .piece.placed{opacity:.45; cursor:default;}
+  .piece.dragging{opacity:.9; transform:scale(1.08); z-index:999; box-shadow:0 12px 24px rgba(0,0,0,.5);}
+  .piece .pem{font-size:20px;}
+  .got .piece{padding:6px 9px; font-size:12px;}
+
+  /* slider / termómetro */
+  .gauge-wrap{display:flex; gap:18px; align-items:center; justify-content:center; flex-wrap:wrap; margin:14px 0;}
+  .thermo{width:54px; height:200px; position:relative;}
+  .thermo .tube{position:absolute; left:18px; top:0; width:18px; height:172px; border-radius:9px 9px 0 0;
+    background:rgba(255,255,255,.12); border:2px solid var(--glass-b); overflow:hidden;}
+  .thermo .fill{position:absolute; bottom:0; left:0; width:100%;
+    background:linear-gradient(180deg,#ff5a6e,#ffd23f); transition:height .15s;}
+  .thermo .bulb{position:absolute; left:9px; bottom:0; width:36px; height:36px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ff8c92,#ff2d44); border:2px solid var(--glass-b);}
+  .tval{font-size:34px; font-weight:900; min-width:120px; text-align:center; font-variant-numeric:tabular-nums;}
+  .tval small{display:block; font-size:14px; color:var(--txt-soft); font-weight:600;}
+  input[type=range]{-webkit-appearance:none; appearance:none; width:min(320px,80vw); height:14px; border-radius:999px;
+    background:linear-gradient(90deg,#2bd66f,#ffd23f,#ff5a6e); outline:none; margin:10px 0;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:30px; height:30px; border-radius:50%;
+    background:#fff; border:3px solid var(--azul); box-shadow:0 3px 8px rgba(0,0,0,.4); cursor:pointer;}
+  input[type=range]::-moz-range-thumb{width:30px; height:30px; border-radius:50%; background:#fff; border:3px solid var(--azul); cursor:pointer;}
+  .target-band{font-size:14px; color:var(--txt-soft); text-align:center;}
+
+  /* sequence (orden) */
+  .seq-list{display:flex; flex-direction:column; gap:9px; margin:10px 0;}
+  .seq-item{display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:13px;
+    background:rgba(255,255,255,.05); border:1px solid var(--line); cursor:grab; touch-action:none; user-select:none;
+    font-size:15px; font-weight:600;}
+  .seq-item.dragging{opacity:.85; box-shadow:0 10px 22px rgba(0,0,0,.5);}
+  .seq-item .num{width:26px; height:26px; border-radius:50%; background:var(--azul); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-weight:800; flex-shrink:0; font-size:13px;}
+  .seq-item .grip{margin-left:auto; color:var(--txt-soft); font-size:18px;}
+
+  /* feedback burbuja */
+  #feedback{position:fixed; left:50%; top:18%; transform:translateX(-50%) translateY(-20px);
+    z-index:200; padding:14px 22px; border-radius:16px; font-weight:800; font-size:18px;
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; max-width:90vw; text-align:center;
+    box-shadow:0 14px 40px rgba(0,0,0,.45);}
+  #feedback.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  #feedback.good{background:linear-gradient(180deg,#2bd66f,#15a14f); color:#fff;}
+  #feedback.bad{background:linear-gradient(180deg,#ff5a6e,#c92438); color:#fff;}
+  #feedback.info{background:linear-gradient(180deg,#3ba7ff,#1d6fd6); color:#fff;}
+
+  /* logros */
+  #achievement{position:fixed; right:14px; bottom:14px; z-index:210; display:flex; align-items:center; gap:12px;
+    background:linear-gradient(180deg,#2a1f5e,#1c1442); border:1px solid var(--morado);
+    padding:12px 16px; border-radius:16px; box-shadow:0 14px 40px rgba(0,0,0,.5);
+    transform:translateX(140%); transition:transform .45s cubic-bezier(.2,1.3,.4,1); max-width:330px;}
+  #achievement.show{transform:translateX(0);}
+  #achievement .am{font-size:34px;}
+  #achievement .at b{display:block; font-size:15px;}
+  #achievement .at span{font-size:12px; color:var(--txt-soft);}
+
+  .explain{background:rgba(52,227,227,.08); border:1px solid rgba(52,227,227,.3); border-radius:13px;
+    padding:12px 14px; margin-top:12px; font-size:14px; line-height:1.45; color:#d7f7ff;}
+  .explain b{color:var(--cyan);}
+
+  .center{text-align:center;}
+  .muted{color:var(--txt-soft); font-size:13px;}
+
+  /* beaker animado en pantallas de transición */
+  .beaker-anim{width:120px; height:140px; margin:6px auto 14px; position:relative;}
+  .beaker-anim .glass{position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+    width:90px; height:110px; border:4px solid rgba(200,230,255,.5); border-top:none;
+    border-radius:0 0 18px 18px; overflow:hidden; background:rgba(255,255,255,.05);}
+  .beaker-anim .liq{position:absolute; bottom:0; width:100%; height:62%;
+    background:linear-gradient(180deg,var(--cyan),var(--azul)); animation:wave 2.4s ease-in-out infinite;}
+  .beaker-anim .liq::before{content:""; position:absolute; top:-8px; left:0; width:200%; height:16px;
+    background:radial-gradient(circle, rgba(255,255,255,.4) 20%, transparent 21%) 0 0/22px 22px;}
+  @keyframes wave{0%,100%{height:58%}50%{height:66%}}
+  .beaker-anim .b{position:absolute; bottom:30%; border-radius:50%; background:rgba(255,255,255,.7);
+    animation:bub linear infinite;}
+  @keyframes bub{from{transform:translateY(0); opacity:.9}to{transform:translateY(-70px); opacity:0}}
+
+  /* tabla resumen final nivel */
+  .scorebox{display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin:10px 0 4px;}
+  .scorebox .b{background:var(--glass); border:1px solid var(--glass-b); border-radius:14px; padding:12px 18px; text-align:center; min-width:90px;}
+  .scorebox .b b{font-size:26px; display:block;}
+  .scorebox .b span{font-size:12px; color:var(--txt-soft);}
+  .big-stars{font-size:44px; text-align:center; letter-spacing:6px; margin:6px 0;}
+
+  .hidden{display:none !important;}
+
+  .footer-note{text-align:center; color:var(--txt-soft); font-size:12px; margin-top:18px; line-height:1.5;}
+
+  @media (max-width:520px){
+    .wrap{padding:12px 10px 60px;}
+    .card{padding:14px;}
+    .chip{font-size:12.5px; padding:5px 9px;}
+  }
+</style>
+</head>
+<body>
+<div class="bg-bubbles" id="bgBubbles"></div>
+
+<div class="wrap">
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-row">
+      <div class="chip score">⭐ <b id="hudScore">0</b> pts</div>
+      <div class="chip tokens">🪙 <b id="hudTokens">0</b></div>
+      <div class="chip level">🧬 Nivel <b id="hudLevel">1</b></div>
+      <div class="chip lives">🧪 <b id="hudLives">3</b></div>
+      <div class="chip stars" id="hudStars">☆☆☆</div>
+      <div class="progress" title="Progreso del nivel"><i id="hudProg"></i></div>
+      <div class="chip btn-sound" id="soundToggle">🔊</div>
+    </div>
+  </div>
+
+  <!-- ===== PANTALLA INICIO ===== -->
+  <div id="screen-home">
+    <h1 class="title">🧪 Laboratorio de Química Virtual</h1>
+    <p class="subtitle">Conviértete en un químico experto · 60 niveles · Aprende haciendo</p>
+
+    <div class="card center">
+      <div class="beaker-anim">
+        <div class="glass">
+          <div class="liq"></div>
+          <span class="b" style="left:30%; width:9px; height:9px; animation-duration:2.2s"></span>
+          <span class="b" style="left:55%; width:6px; height:6px; animation-duration:1.6s; animation-delay:.5s"></span>
+          <span class="b" style="left:70%; width:11px; height:11px; animation-duration:2.8s; animation-delay:.9s"></span>
+        </div>
+      </div>
+      <p style="font-size:17px; max-width:560px; margin:0 auto 6px; line-height:1.5;">
+        Recorre las estaciones de un laboratorio real: <b>vidrio y materiales</b>, manejo de
+        <b>líquidos y sólidos</b>, <b>calentamiento</b>, <b>presión y vacío</b> y <b>enfriamiento</b>.
+        Resuelve cada reto con tus propias manos.
+      </p>
+      <p class="muted" style="max-width:560px; margin:8px auto 16px;">
+        ⚠️ Cuidado: si te equivocas pierdes puntos y un matraz 🧪. Si te quedas sin matraces,
+        ¡vuelves a empezar el nivel! Ganarás estrellas según tu precisión.<br><br>
+        🪙 <b style="color:#ffcf5c;">Tokens:</b> cada acierto te da 1 token y cada nivel superado, más.
+        Las <b>pistas no son gratis</b>: solo puedes comprarlas gastando <b>3 🪙</b>.
+        ¡Acierta para ganar tokens y desbloquear ayuda cuando la necesites!
+      </p>
+      <div class="btn-row">
+        <button class="btn green wide" id="btnStart" style="max-width:320px;">▶ Empezar a experimentar</button>
+      </div>
+      <p class="muted" style="margin-top:14px;">Funciona en 📱 iOS · Android &nbsp;y&nbsp; 💻 Windows · sin instalar nada</p>
+    </div>
+  </div>
+
+  <!-- ===== MAPA DE NIVELES ===== -->
+  <div id="screen-map" class="hidden">
+    <h1 class="title" style="font-size:clamp(22px,5vw,34px); margin-top:6px;">Mapa del Laboratorio</h1>
+    <p class="subtitle">Elige una estación. Desbloquea la siguiente al aprobar la anterior.</p>
+    <div class="card">
+      <div class="level-grid" id="levelGrid"></div>
+    </div>
+    <div class="center">
+      <button class="btn ghost" id="btnResetAll">🔄 Reiniciar todo el progreso</button>
+    </div>
+    <p class="footer-note">
+      Contenido basado en material académico de laboratorio de química general<br>
+      (vidrio borosilicato, técnicas de manejo, calentamiento, presión/vacío y refrigeración).
+    </p>
+  </div>
+
+  <!-- ===== PANTALLA DE JUEGO ===== -->
+  <div id="screen-play" class="hidden">
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+        <button class="btn ghost" id="btnBack" style="padding:8px 14px; font-size:14px;">‹ Mapa</button>
+        <div class="muted" id="playTag" style="font-weight:700;"></div>
+      </div>
+      <div class="mission">
+        <div class="ic" id="mIcon">🎯</div>
+        <div class="tx" id="mText">Tu misión…<small id="mSub"></small></div>
+      </div>
+      <div id="gameArea"></div>
+    </div>
+  </div>
+
+  <!-- ===== PANTALLA FIN DE NIVEL ===== -->
+  <div id="screen-win" class="hidden">
+    <div class="card center">
+      <div id="winEmoji" style="font-size:60px;">🎉</div>
+      <h1 class="title" style="font-size:clamp(24px,6vw,40px); margin:4px 0;" id="winTitle">¡Nivel superado!</h1>
+      <div class="big-stars" id="winStars">⭐⭐⭐</div>
+      <div class="scorebox">
+        <div class="b"><b id="winLevelScore">0</b><span>puntos del nivel</span></div>
+        <div class="b"><b id="winTotal">0</b><span>puntaje total</span></div>
+        <div class="b"><b id="winTokens" style="font-size:18px;">+0 🪙</b><span>tokens ganados</span></div>
+      </div>
+      <p id="winMsg" class="muted" style="max-width:480px; margin:12px auto;"></p>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn green" id="btnNext">Siguiente estación ▶</button>
+        <button class="btn ghost" id="btnRetry">↺ Repetir nivel</button>
+        <button class="btn ghost" id="btnToMap">🗺 Ir al mapa</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="feedback"></div>
+<div id="achievement"><div class="am">🏅</div><div class="at"><b>Logro</b><span>desbloqueado</span></div></div>
+
+<script>
+/* ============================================================
+   LABORATORIO DE QUÍMICA VIRTUAL — motor + niveles
+   Autocontenido. Estado en memoria. Eventos pointer (iOS/Android/Win).
+   ============================================================ */
+
+/* ---------- AUDIO sintetizado (sin archivos externos) ---------- */
+const Sound = (()=> {
+  let ctx=null, on=true;
+  function ac(){ if(!ctx){ try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return ctx; }
+  function tone(freq, dur=.15, type='sine', vol=.18, slideTo=null){
+    if(!on) return; const c=ac(); if(!c) return;
+    const o=c.createOscillator(), g=c.createGain();
+    o.type=type; o.frequency.value=freq;
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, c.currentTime+dur);
+    g.gain.value=vol; g.gain.exponentialRampToValueAtTime(.0001, c.currentTime+dur);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime+dur);
+  }
+  return {
+    setOn(v){on=v; if(v) ac();},
+    isOn(){return on;},
+    click(){tone(420,.06,'triangle',.12);},
+    pick(){tone(540,.07,'sine',.14);},
+    drop(){tone(330,.09,'sine',.14);},
+    good(){tone(660,.1,'sine',.16); setTimeout(()=>tone(880,.14,'sine',.16),90); setTimeout(()=>tone(1180,.16,'triangle',.14),200);},
+    bad(){tone(200,.18,'sawtooth',.16,90);},
+    star(){tone(900,.08,'triangle',.15); setTimeout(()=>tone(1300,.12,'triangle',.13),80);},
+    win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.22,'triangle',.16),i*120));},
+    level(){tone(300,.2,'sine',.14,600);},
+    bubble(){tone(180+Math.random()*120,.05,'sine',.06);},
+    fire(){tone(90,.4,'sawtooth',.05,60);}
+  };
+})();
+
+/* ---------- estado global ---------- */
+const State = {
+  totalScore:0,
+  tokens:0,             // moneda 🪙 para comprar pistas
+  hintShownThisStep:false,
+  unlocked:1,          // niveles desbloqueados (1..12)
+  best:{},             // mejor estrellas por nivel
+  cur:null,            // nivel en juego
+  lives:3,
+  levelScore:0,
+  step:0,
+  mistakes:0,
+  achievements:new Set(),
+};
+
+/* ---------- definición de LOGROS ---------- */
+const ACH = {
+  primer:   {em:'🥽', t:'Primer experimento', d:'Completaste tu primer nivel'},
+  perfecto: {em:'💎', t:'Mano firme', d:'Un nivel sin errores'},
+  vidrio:   {em:'🔬', t:'Maestro del vidrio', d:'Dominaste los materiales'},
+  calor:    {em:'🔥', t:'Domador del fuego', d:'Controlaste el calentamiento'},
+  vacio:    {em:'🌀', t:'Señor del vacío', d:'Superaste presión y vacío'},
+  frio:     {em:'❄️', t:'Corazón de hielo', d:'Conquistaste el enfriamiento'},
+  cient:    {em:'👨‍🔬', t:'Químico graduado', d:'Completaste TODO el laboratorio'},
+  racha:    {em:'⚡', t:'En racha', d:'5 aciertos seguidos'},
+};
+let streak=0;
+
+/* ============================================================
+   NIVELES — cada nivel tiene varios "retos" (steps) de distinto tipo:
+   quiz | classify | order | slider
+   ============================================================ */
+const LEVELS = [
+  /* ---------- 1. Conoce el vidrio ---------- */
+  {
+    id:1, area:'vidrio', emoji:'🔍', name:'Conoce el Vidrio',
+    intro:'Identifica de qué está hecho el vidrio y por qué es tan especial.',
+    achs:[], steps:[
+      {type:'quiz', icon:'🧱', q:'¿Cuál es el componente base del vidrio de laboratorio (≈70-75%)?',
+        opts:[ {e:'🏖️',t:'Sílice (SiO₂)',ok:true},{e:'🧂',t:'Sal (NaCl)'},{e:'💧',t:'Agua'},{e:'🪙',t:'Hierro'} ],
+        ex:'La <b>sílice (SiO₂)</b> da rigidez y transparencia. Es la base del vidrio.'},
+      {type:'quiz', icon:'🌡️', q:'¿Qué óxido se añade al vidrio de laboratorio para resistir el calor?',
+        opts:[ {e:'⚗️',t:'Óxido de boro (B₂O₃)',ok:true},{e:'🧂',t:'Carbonato de sodio'},{e:'🪨',t:'Óxido de calcio'},{e:'🟡',t:'Azufre'} ],
+        ex:'El <b>óxido de boro (B₂O₃)</b> crea el vidrio <b>borosilicato</b>, que aguanta cambios bruscos de temperatura.'},
+      {type:'quiz', icon:'✨', q:'¿Por qué el vidrio es ideal para ver reacciones químicas?',
+        opts:[ {e:'👁️',t:'Es transparente y químicamente inerte',ok:true},{e:'🌈',t:'Cambia de color solo'},{e:'🔊',t:'Hace ruido'},{e:'🧲',t:'Es magnético'} ],
+        ex:'Su <b>transparencia óptica</b> deja observar cambios de color y precipitados, y al ser <b>inerte</b> no altera los reactivos.'},
+      {type:'slider', icon:'🔥', q:'El vidrio común resiste calor, pero el borosilicato más. ¿Hasta qué temperatura aguanta el borosilicato sin deformarse?',
+        min:100, max:800, target:550, tol:60, unit:'°C',
+        ex:'El borosilicato (Pyrex) resiste hasta <b>~550 °C</b> gracias a su bajo coeficiente de expansión térmica.'},
+    ]
+  },
+  /* ---------- 2. Clasifica el material ---------- */
+  {
+    id:2, area:'vidrio', emoji:'🧰', name:'Clasifica el Material',
+    intro:'Arrastra cada instrumento a su familia de material.',
+    achs:['vidrio'], steps:[
+      {type:'classify', icon:'🗂️', q:'Arrastra cada material a su grupo correcto.',
+        bins:[ {id:'vidrio',name:'🧪 Vidrio'},{id:'porcelana',name:'🍶 Porcelana'},{id:'metal',name:'🔩 Metal'} ],
+        pieces:[
+          {e:'🥤',t:'Vaso precipitados',bin:'vidrio'},
+          {e:'⚗️',t:'Matraz Erlenmeyer',bin:'vidrio'},
+          {e:'💉',t:'Bureta',bin:'vidrio'},
+          {e:'🫕',t:'Crisol',bin:'porcelana'},
+          {e:'🥣',t:'Mortero',bin:'porcelana'},
+          {e:'🗜️',t:'Pinzas',bin:'metal'},
+          {e:'🛠️',t:'Soporte universal',bin:'metal'},
+        ],
+        ex:'<b>Vidrio</b>: transparente e inerte. <b>Porcelana</b>: aguanta calor extremo (crisol, mortero). <b>Metal</b>: estructura y sujeción (pinzas, soporte).'},
+      {type:'quiz', icon:'⚠️', q:'¿Qué material NO debes usar para guardar ácido fluorhídrico (HF)?',
+        opts:[ {e:'🧪',t:'Vidrio (¡lo ataca!)',ok:true},{e:'🥡',t:'Plástico'},{e:'🧴',t:'Polietileno'},{e:'🪣',t:'Polipropileno'} ],
+        ex:'El <b>ácido fluorhídrico ataca el vidrio</b>. Con HF se usan recipientes de plástico.'},
+    ]
+  },
+  /* ---------- 3. Mide con precisión ---------- */
+  {
+    id:3, area:'vidrio', emoji:'📏', name:'Mide con Precisión',
+    intro:'A mayor precisión, instrumento más especializado. ¡Elige bien!',
+    achs:[], steps:[
+      {type:'quiz', icon:'🎯', q:'Necesitas medir UN volumen exacto y fijo. ¿Qué usas?',
+        opts:[ {e:'💧',t:'Pipeta volumétrica (±0.01 mL)',ok:true},{e:'🥤',t:'Vaso de precipitados'},{e:'🧪',t:'Probeta'},{e:'🍶',t:'Matraz redondo'} ],
+        ex:'La <b>pipeta volumétrica</b> es la más precisa para un volumen fijo (±0.01 mL).'},
+      {type:'order', icon:'🏆', q:'Ordena de MAYOR a MENOR precisión (arrastra: arriba la más precisa).',
+        items:[ {t:'Pipeta volumétrica (±0.01 mL)',rank:1},{t:'Bureta (±0.05 mL)',rank:2},{t:'Pipeta graduada (±0.1 mL)',rank:3},{t:'Probeta (±0.5 mL)',rank:4} ],
+        ex:'Cuanto más pequeño el error, más precisa: pipeta volumétrica &gt; bureta &gt; pipeta graduada &gt; probeta.'},
+      {type:'quiz', icon:'👁️', q:'Al leer un volumen en vidrio graduado, ¿dónde colocas la vista respecto al menisco?',
+        opts:[ {e:'👀',t:'A la altura del menisco, sin inclinarte',ok:true},{e:'⬆️',t:'Mirando desde arriba'},{e:'⬇️',t:'Mirando desde abajo'},{e:'↪️',t:'De lado, en ángulo'} ],
+        ex:'Lee siempre <b>a nivel de los ojos</b> con el menisco; así evitas el error de paralaje.'},
+    ]
+  },
+  /* ---------- 4. Manejo de sólidos ---------- */
+  {
+    id:4, area:'solidos', emoji:'🧂', name:'Manejo de Sólidos',
+    intro:'Extrae, pesa y maneja reactivos sólidos sin contaminarlos.',
+    achs:[], steps:[
+      {type:'order', icon:'📋', q:'Ordena los pasos para extraer un sólido de su frasco.',
+        items:[ {t:'Leer la etiqueta antes de destapar',rank:1},{t:'Girar e inclinar el frasco hacia la tapa',rank:2},{t:'Retirar la tapa con el sólido dentro',rank:3},{t:'Golpear suave la tapa para la cantidad deseada',rank:4} ],
+        ex:'Primero <b>la etiqueta</b>, luego inclinar, retirar la tapa y dosificar con golpecitos. Nunca devuelvas el exceso al frasco.'},
+      {type:'quiz', icon:'🚫', q:'Te sobró reactivo sólido en la espátula. ¿Qué haces?',
+        opts:[ {e:'🗑️',t:'Desecharlo, NUNCA devolverlo al frasco',ok:true},{e:'↩️',t:'Devolverlo al frasco original'},{e:'🤝',t:'Mezclarlo con otro reactivo'},{e:'🌬️',t:'Soplarlo de vuelta'} ],
+        ex:'Devolver el exceso <b>contamina todo el frasco</b>. El excedente se desecha siempre.'},
+      {type:'quiz', icon:'🔥', q:'Vas a calcinar un precipitado en un crisol. ¿Con qué lo manipulas?',
+        opts:[ {e:'🗜️',t:'Pinzas para crisol (¡siempre!)',ok:true},{e:'✋',t:'Con la mano'},{e:'🧤',t:'Con un guante de tela'},{e:'🥄',t:'Con una cuchara de plástico'} ],
+        ex:'Un crisol caliente <b>se ve igual que uno frío</b>. Usa siempre <b>pinzas para crisol</b> y déjalo enfriar en desecador.'},
+      {type:'classify', icon:'⚖️', q:'¿Qué corresponde a un buen uso de la balanza? Arrastra a SÍ o NO.',
+        bins:[ {id:'si',name:'✅ Correcto'},{id:'no',name:'❌ Incorrecto'} ],
+        pieces:[
+          {e:'🧹',t:'Limpiar el platillo',bin:'si'},
+          {e:'📐',t:'Nivelar antes de usar',bin:'si'},
+          {e:'🛡️',t:'Proteger de corrientes de aire',bin:'si'},
+          {e:'💥',t:'Sobrepasar la capacidad máxima',bin:'no'},
+          {e:'🥵',t:'Pesar algo aún caliente',bin:'no'},
+        ],
+        ex:'Nivela, protege del aire y limpia el platillo. Nunca sobrepases la carga máxima ni peses material caliente.'},
+    ]
+  },
+  /* ---------- 5. Manejo de líquidos ---------- */
+  {
+    id:5, area:'liquidos', emoji:'💧', name:'Manejo de Líquidos',
+    intro:'Trasvasa y mide líquidos con seguridad. ¡Nunca con la boca!',
+    achs:[], steps:[
+      {type:'quiz', icon:'🚱', q:'¿Cómo NUNCA debes succionar un líquido con la pipeta?',
+        opts:[ {e:'👄',t:'Con la boca',ok:true},{e:'🎈',t:'Con pera de goma'},{e:'🔵',t:'Con bulbo de succión'},{e:'🧰',t:'Con propipeta'} ],
+        ex:'Pipetear con la boca es peligroso. Usa siempre <b>pera de goma o propipeta</b>.'},
+      {type:'order', icon:'🍶', q:'Ordena cómo verter un líquido desde su botella correctamente.',
+        items:[ {t:'Leer la etiqueta dos veces',rank:1},{t:'Humedecer el tapón inclinando la botella',rank:2},{t:'Verter lento, con la etiqueta hacia arriba',rank:3},{t:'Cerrar y limpiar cualquier derrame',rank:4} ],
+        ex:'La <b>etiqueta hacia arriba</b> evita que el goteo la dañe. Vierte lento y limpia derrames de inmediato.'},
+      {type:'quiz', icon:'🧴', q:'¿Para qué reactivos se usan frascos de vidrio ámbar?',
+        opts:[ {e:'☀️',t:'Sustancias fotosensibles (sensibles a la luz)',ok:true},{e:'🧊',t:'Solo líquidos fríos'},{e:'🍬',t:'Solo azúcares'},{e:'💨',t:'Solo gases'} ],
+        ex:'El <b>ámbar</b> filtra la luz y protege sustancias <b>fotosensibles</b> de degradarse.'},
+    ]
+  },
+  /* ---------- 6. Técnicas de separación ---------- */
+  {
+    id:6, area:'liquidos', emoji:'⚗️', name:'Separa las Mezclas',
+    intro:'Cada mezcla necesita su técnica de separación.',
+    achs:[], steps:[
+      {type:'classify', icon:'🧩', q:'Une cada técnica con su uso. Arrastra cada caso.',
+        bins:[ {id:'filt',name:'🧫 Filtración'},{id:'dec',name:'🫗 Decantación'},{id:'evap',name:'☀️ Evaporación'} ],
+        pieces:[
+          {e:'🪨',t:'Separar sólido insoluble de líquido',bin:'filt'},
+          {e:'🛢️',t:'Separar agua y aceite (inmiscibles)',bin:'dec'},
+          {e:'🧂',t:'Recuperar sal disuelta en agua',bin:'evap'},
+        ],
+        ex:'<b>Filtración</b>: sólido insoluble. <b>Decantación</b>: líquidos de distinta densidad. <b>Evaporación</b>: recuperar el soluto disuelto.'},
+      {type:'quiz', icon:'🌀', q:'Para una filtración rápida y al vacío, ¿qué equipo combinas?',
+        opts:[ {e:'🧪',t:'Embudo Büchner + matraz Kitasato + bomba',ok:true},{e:'🥤',t:'Solo un vaso de precipitados'},{e:'🍵',t:'Un colador de cocina'},{e:'🧊',t:'Hielo y sal'} ],
+        ex:'La <b>filtración al vacío</b> usa embudo <b>Büchner</b>, matraz <b>Kitasato</b> (con brazo lateral) y bomba de vacío.'},
+      {type:'quiz', icon:'⚖️', q:'En una decantación, ¿qué líquido queda en el fondo del embudo?',
+        opts:[ {e:'⬇️',t:'El más denso',ok:true},{e:'⬆️',t:'El menos denso'},{e:'🎨',t:'El de color más claro'},{e:'🌡️',t:'El más caliente'} ],
+        ex:'Por gravedad, el líquido <b>más denso</b> se va al fondo y se separa primero.'},
+    ]
+  },
+  /* ---------- 7. Fundamentos del calor ---------- */
+  {
+    id:7, area:'calor', emoji:'🌡️', name:'Fundamentos del Calor',
+    intro:'¿Cómo viaja el calor y qué fuente conviene a cada caso?',
+    achs:[], steps:[
+      {type:'classify', icon:'♨️', q:'Clasifica el modo de transferencia de calor de cada equipo.',
+        bins:[ {id:'cond',name:'🤝 Conducción'},{id:'conv',name:'🌊 Convección'},{id:'rad',name:'📡 Radiación'} ],
+        pieces:[
+          {e:'🔲',t:'Placa calefactora',bin:'cond'},
+          {e:'🛁',t:'Baño María',bin:'conv'},
+          {e:'🔥',t:'Horno mufla',bin:'rad'},
+        ],
+        ex:'<b>Conducción</b>: contacto directo (placa). <b>Convección</b>: fluidos en movimiento (baño). <b>Radiación</b>: ondas, sin contacto (mufla).'},
+      {type:'quiz', icon:'🧠', q:'Regla de oro: si una sustancia es inflamable, ¿qué evitas?',
+        opts:[ {e:'🔥',t:'La llama directa',ok:true},{e:'🧊',t:'El frío'},{e:'💡',t:'La luz'},{e:'🔇',t:'El silencio'} ],
+        ex:'«Si arde, la llama no se atreve». Con inflamables usa <b>baño de aceite o manta</b>, nunca llama directa.'},
+      {type:'slider', icon:'🛁', q:'¿Hasta qué temperatura aproximada puede calentar un baño María?',
+        min:40, max:300, target:100, tol:15, unit:'°C',
+        ex:'El <b>baño María</b> usa agua, así que se autolimita a <b>~100 °C</b> (el agua hierve). Ideal para sustancias sensibles.'},
+    ]
+  },
+  /* ---------- 8. El mechero Bunsen ---------- */
+  {
+    id:8, area:'calor', emoji:'🔥', name:'El Mechero Bunsen',
+    intro:'Domina la llama: enciéndela bien y conoce su zona más caliente.',
+    achs:['calor'], steps:[
+      {type:'quiz', icon:'🔵', q:'¿Qué llama del mechero es la más caliente y limpia?',
+        opts:[ {e:'🔵',t:'Azul (oxidante, ~1000-1500 °C)',ok:true},{e:'🟡',t:'Amarilla (luminosa)'},{e:'🟢',t:'Verde'},{e:'🟣',t:'Violeta'} ],
+        ex:'La <b>llama azul oxidante</b> tiene combustión completa: más calor y sin hollín. Se logra <b>abriendo la entrada de aire</b>.'},
+      {type:'order', icon:'🧯', q:'Ordena el encendido SEGURO del mechero Bunsen.',
+        items:[ {t:'Revisar conexiones de la manguera',rank:1},{t:'Cerrar la entrada de aire (virola)',rank:2},{t:'Abrir la llave de gas',rank:3},{t:'Encender en la boca del mechero',rank:4},{t:'Abrir el aire hasta lograr llama azul',rank:5} ],
+        ex:'Conexión → cerrar aire → abrir gas → encender → abrir aire. Para apagar: <b>primero el gas</b>, luego el aire.'},
+      {type:'quiz', icon:'🎯', q:'¿Dónde está la zona MÁS caliente de la llama azul?',
+        opts:[ {e:'🔝',t:'Justo encima del cono azul interno (punta azulada)',ok:true},{e:'🔽',t:'En la base, sobre el cono'},{e:'🌫️',t:'En el humo exterior'},{e:'❄️',t:'No tiene zona caliente'} ],
+        ex:'La región más caliente (1000-1200 °C) está <b>encima del cono interno</b>. Coloca ahí el recipiente, no sobre el cono.'},
+    ]
+  },
+  /* ---------- 9. Selección de calentamiento ---------- */
+  {
+    id:9, area:'calor', emoji:'⚙️', name:'Elige tu Fuente de Calor',
+    intro:'Selecciona el equipo correcto según temperatura y seguridad.',
+    achs:[], steps:[
+      {type:'order', icon:'🌡️', q:'Ordena de MENOR a MAYOR temperatura máxima (arriba el más frío).',
+        items:[ {t:'Baño de agua (~100 °C)',rank:1},{t:'Baño de aceite (~200 °C)',rank:2},{t:'Placa calefactora (~400 °C)',rank:3},{t:'Mechero Bunsen (>500 °C)',rank:4},{t:'Horno mufla (~1200 °C)',rank:5} ],
+        ex:'Usa siempre la fuente de <b>menor temperatura suficiente</b>. Mufla solo para calcinaciones a muy alta temperatura.'},
+      {type:'quiz', icon:'🍷', q:'Vas a destilar etanol (hierve a 78 °C, MUY inflamable). ¿Qué usas?',
+        opts:[ {e:'🛁',t:'Baño de agua o manta (sin llama)',ok:true},{e:'🔥',t:'Llama directa del mechero'},{e:'⚡',t:'Un soplete'},{e:'☀️',t:'Luz solar concentrada'} ],
+        ex:'El etanol es inflamable: <b>nada de llama</b>. Baño de agua o manta calefactora dan calor suave y seguro.'},
+      {type:'quiz', icon:'💥', q:'¿Por qué NUNCA debes calentar un recipiente cerrado herméticamente?',
+        opts:[ {e:'💣',t:'La presión interna puede hacerlo explotar',ok:true},{e:'🎨',t:'Cambia de color'},{e:'🔇',t:'Hace mucho ruido'},{e:'🐢',t:'Calienta muy lento'} ],
+        ex:'El vapor aumenta la <b>presión interna</b> y puede reventar el recipiente. Usa tapón suelto o reflujo.'},
+    ]
+  },
+  /* ---------- 10. Presión y vacío ---------- */
+  {
+    id:10, area:'vacio', emoji:'🌀', name:'Presión y Vacío',
+    intro:'El vacío no es solo succión: es una herramienta de proceso.',
+    achs:[], steps:[
+      {type:'quiz', icon:'📐', q:'¿Cómo se define la presión?',
+        opts:[ {e:'➗',t:'Fuerza dividida entre superficie (p = F/S)',ok:true},{e:'✖️',t:'Fuerza por tiempo'},{e:'➕',t:'Masa más volumen'},{e:'🌡️',t:'Solo la temperatura'} ],
+        ex:'<b>Presión = Fuerza / Superficie</b>. Las moléculas de gas chocan contra las paredes y ejercen presión.'},
+      {type:'quiz', icon:'🌍', q:'¿A cuánto equivale 1 atmósfera de presión?',
+        opts:[ {e:'📊',t:'760 mmHg ≈ 101 325 Pa',ok:true},{e:'🔟',t:'10 mmHg'},{e:'💯',t:'100 Pa'},{e:'🌡️',t:'37 °C'} ],
+        ex:'<b>1 atm = 760 mmHg = 101 325 Pa = 1.013 bar</b>. Es la presión del aire a nivel del mar.'},
+      {type:'classify', icon:'🛠️', q:'¿Para qué sirve cada aplicación del vacío? Arrastra.',
+        bins:[ {id:'filt',name:'⚡ Filtración rápida'},{id:'dest',name:'🌡️ Bajar punto ebullición'},{id:'des',name:'🫧 Desgasificar'} ],
+        pieces:[
+          {e:'☕',t:'Separar sólido de líquido más rápido',bin:'filt'},
+          {e:'🧪',t:'Evaporar sin dañar compuestos por calor',bin:'dest'},
+          {e:'💨',t:'Quitar gases disueltos de un líquido',bin:'des'},
+        ],
+        ex:'El vacío acelera filtraciones, <b>reduce el punto de ebullición</b> (evapora a baja T) y elimina gases disueltos.'},
+      {type:'quiz', icon:'⚠️', q:'Mayor riesgo de un matraz grande bajo vacío:',
+        opts:[ {e:'🌊',t:'Implosión (colapsa hacia adentro)',ok:true},{e:'🎈',t:'Se infla como globo'},{e:'🌈',t:'Cambia de color'},{e:'🔊',t:'Suena fuerte'} ],
+        ex:'En vacío la presión externa empuja hacia dentro: riesgo de <b>implosión</b>. Inspecciona siempre la cristalería antes.'},
+    ]
+  },
+  /* ---------- 11. El rotavapor ---------- */
+  {
+    id:11, area:'vacio', emoji:'🔄', name:'El Rotavapor',
+    intro:'Combina vacío, rotación y calor para evaporar disolventes suavemente.',
+    achs:['vacio'], steps:[
+      {type:'classify', icon:'🧬', q:'El rotavapor combina 3 principios. Une cada uno con su efecto.',
+        bins:[ {id:'vac',name:'🌀 Vacío'},{id:'rot',name:'🔄 Rotación'},{id:'cal',name:'♨️ Calor'} ],
+        pieces:[
+          {e:'⬇️',t:'Reduce el punto de ebullición',bin:'vac'},
+          {e:'📈',t:'Aumenta la superficie de evaporación',bin:'rot'},
+          {e:'🛁',t:'Baño termostatado que evapora',bin:'cal'},
+        ],
+        ex:'<b>Vacío</b> baja la T de ebullición, la <b>rotación</b> agranda la superficie y el <b>baño</b> aporta calor suave.'},
+      {type:'slider', icon:'🌡️', q:'Regla Delta-20: si el disolvente hierve a 40 °C en el rotavapor, ¿a qué T pones el baño?',
+        min:30, max:100, target:60, tol:6, unit:'°C',
+        ex:'La <b>regla Delta-20</b>: baño 20 °C por <b>encima</b> del punto de ebullición (40+20 = 60 °C) y refrigerante 20 °C por debajo.'},
+      {type:'quiz', icon:'🧊', q:'¿Qué pieza condensa los vapores antes de que lleguen a la bomba?',
+        opts:[ {e:'❄️',t:'La trampa fría (cold trap)',ok:true},{e:'🔥',t:'El mechero'},{e:'⚖️',t:'La balanza'},{e:'📏',t:'La regla'} ],
+        ex:'La <b>trampa fría</b> condensa vapores, protege la bomba y evita contaminación cruzada.'},
+    ]
+  },
+  /* ---------- 12. Sistemas de enfriamiento ---------- */
+  {
+    id:12, area:'frio', emoji:'❄️', name:'Sistemas de Enfriamiento',
+    intro:'¡Examen final! Controla el frío como un químico profesional.',
+    achs:['frio'], steps:[
+      {type:'order', icon:'🔁', q:'Ordena el ciclo de refrigeración por compresión de vapor.',
+        items:[ {t:'Compresión (sube presión y temperatura)',rank:1},{t:'Condensación (libera calor, pasa a líquido)',rank:2},{t:'Expansión (cae la presión y la temperatura)',rank:3},{t:'Evaporación (absorbe calor del interior)',rank:4} ],
+        ex:'Compresión → condensación → expansión → evaporación. Así el refrigerante mueve el calor de adentro hacia afuera.'},
+      {type:'classify', icon:'🧊', q:'Asigna cada equipo a su rango de temperatura.',
+        bins:[ {id:'refri',name:'🥬 2 a 8 °C'},{id:'cong',name:'🧊 -20 °C'},{id:'ultra',name:'🥶 -80 °C'} ],
+        pieces:[
+          {e:'💉',t:'Refrigerador (vacunas, enzimas)',bin:'refri'},
+          {e:'🧫',t:'Congelador estándar',bin:'cong'},
+          {e:'🧬',t:'Ultracongelador (células madre)',bin:'ultra'},
+        ],
+        ex:'Refrigerador: <b>2-8 °C</b>. Congelador: <b>-20 °C</b>. Ultracongelador: hasta <b>-80 °C</b> para muestras críticas.'},
+      {type:'slider', icon:'💨', q:'¿A qué temperatura está el nitrógeno líquido usado en criogenia?',
+        min:-200, max:0, target:-196, tol:12, unit:'°C',
+        ex:'El <b>nitrógeno líquido</b> está a <b>-196 °C</b>. ¡Cuidado: quemaduras por frío y riesgo de asfixia!'},
+      {type:'classify', icon:'🧪', q:'Une cada condensador con su característica. Examen final 🎓',
+        bins:[ {id:'lie',name:'➖ Liebig'},{id:'gra',name:'🌀 Graham'},{id:'ref',name:'🔁 Reflujo'} ],
+        pieces:[
+          {e:'📏',t:'Tubo recto, uso general',bin:'lie'},
+          {e:'🌀',t:'Serpentín en espiral, más superficie',bin:'gra'},
+          {e:'♻️',t:'Devuelve el disolvente al matraz',bin:'ref'},
+        ],
+        ex:'<b>Liebig</b>: recto y clásico. <b>Graham</b>: serpentín, más enfriamiento. <b>Reflujo</b>: condensa y retorna el disolvente.'},
+    ]
+  },
+  /* ====================== BLOQUE VIDRIO / MATERIALES (13-20) ====================== */
+  {
+    id:13, area:'vidrio', emoji:'🧴', name:'Vidrio vs Plástico',
+    intro:'Decide cuándo conviene cada material.',
+    achs:[], steps:[
+      {type:'classify', icon:'⚖️', q:'Arrastra cada tarea al material más adecuado.',
+        bins:[ {id:'vid',name:'🧪 Vidrio'},{id:'pla',name:'🥡 Plástico'} ],
+        pieces:[
+          {e:'🔥',t:'Calentar líquidos',bin:'vid'},
+          {e:'🎯',t:'Mediciones precisas',bin:'vid'},
+          {e:'⚗️',t:'Reacciones con solventes',bin:'vid'},
+          {e:'🏕️',t:'Trabajo de campo',bin:'pla'},
+          {e:'1️⃣',t:'Material de un solo uso',bin:'pla'},
+          {e:'📦',t:'Almacenar muestras sin romper',bin:'pla'},
+        ],
+        ex:'El <b>vidrio</b> resiste calor y solventes y mide con precisión; el <b>plástico</b> es ligero, barato y resistente a golpes.'},
+      {type:'quiz', icon:'♻️', q:'¿Qué ventaja ambiental tiene el vidrio sobre el plástico?',
+        opts:[ {e:'🔁',t:'Se esteriliza y reutiliza, sin residuos plásticos',ok:true},{e:'🪶',t:'Pesa menos'},{e:'💵',t:'Es más barato'},{e:'🤸',t:'No se rompe al caer'} ],
+        ex:'El vidrio se <b>reutiliza y esteriliza</b>, no genera residuos plásticos.'},
+    ]
+  },
+  {
+    id:14, area:'vidrio', emoji:'🔧', name:'Cuidados del Vidrio',
+    intro:'Reglas de oro para que el vidrio dure años.',
+    achs:[], steps:[
+      {type:'classify', icon:'✅', q:'¿Buena o mala práctica con el vidrio? Arrastra.',
+        bins:[ {id:'si',name:'✅ Sí'},{id:'no',name:'❌ No'} ],
+        pieces:[
+          {e:'🔎',t:'Revisar grietas antes de usar',bin:'si'},
+          {e:'🧤',t:'Usar guantes resistentes al calor',bin:'si'},
+          {e:'🗑️',t:'Desechar vidrio roto en recipiente especial',bin:'si'},
+          {e:'🌡️',t:'Cambios bruscos de temperatura',bin:'no'},
+          {e:'💪',t:'Forzar llaves agarrotadas',bin:'no'},
+          {e:'🩹',t:'Usar vidrio rayado o agrietado',bin:'no'},
+        ],
+        ex:'Inspecciona, usa guantes y descarta el roto aparte. Nunca fuerces piezas ni des choques térmicos.'},
+      {type:'quiz', icon:'🧪', q:'¿Qué NO debes calentar nunca sobre una placa?',
+        opts:[ {e:'📏',t:'Material volumétrico (matraz aforado, pipeta)',ok:true},{e:'🥤',t:'Vaso de precipitados'},{e:'⚗️',t:'Erlenmeyer'},{e:'🍶',t:'Matraz redondo'} ],
+        ex:'Calentar <b>material volumétrico</b> lo dilata y descalibra. Solo se calienta material no aforado.'},
+    ]
+  },
+  {
+    id:15, area:'vidrio', emoji:'🧫', name:'Limpieza y Esterilización',
+    intro:'Un vidrio limpio = resultados confiables.',
+    achs:[], steps:[
+      {type:'order', icon:'🧼', q:'Ordena el proceso correcto de mantenimiento del vidrio.',
+        items:[ {t:'Lavar con detergente y agua destilada',rank:1},{t:'Enjuagar exhaustivamente',rank:2},{t:'Esterilizar (autoclave 121 °C u horno 160-180 °C)',rank:3},{t:'Almacenar en gabinete seco y sin polvo',rank:4} ],
+        ex:'Lavar → enjuagar → esterilizar → almacenar seco. El autoclave usa vapor a 121 °C; el horno, calor seco a 160-180 °C.'},
+      {type:'slider', icon:'🌡️', q:'¿A qué temperatura esteriliza un autoclave por vapor?',
+        min:80, max:200, target:121, tol:8, unit:'°C',
+        ex:'El <b>autoclave</b> esteriliza con vapor a <b>121 °C</b>.'},
+    ]
+  },
+  {
+    id:16, area:'vidrio', emoji:'⚗️', name:'Tipos de Matraz',
+    intro:'Cada forma de matraz tiene una función distinta.',
+    achs:[], steps:[
+      {type:'classify', icon:'🔬', q:'Une cada matraz con su uso característico.',
+        bins:[ {id:'erl',name:'⚗️ Erlenmeyer'},{id:'afo',name:'🍾 Aforado'},{id:'red',name:'🟠 Fondo redondo'},{id:'kit',name:'🦾 Kitasato'} ],
+        pieces:[
+          {e:'🌀',t:'Mezclar y titular sin derramar',bin:'erl'},
+          {e:'🎯',t:'Preparar solución de concentración exacta',bin:'afo'},
+          {e:'🔥',t:'Destilación y reflujo (calor uniforme)',bin:'red'},
+          {e:'🌪️',t:'Filtración al vacío (brazo lateral)',bin:'kit'},
+        ],
+        ex:'Erlenmeyer titula, aforado mide exacto, fondo redondo destila, Kitasato conecta vacío.'},
+      {type:'quiz', icon:'📐', q:'El matraz aforado mide el volumen que…',
+        opts:[ {e:'📥',t:'Contiene (no el que vierte)',ok:true},{e:'📤',t:'Vierte'},{e:'♨️',t:'Evapora'},{e:'🌡️',t:'Calienta'} ],
+        ex:'El aforado mide lo que <b>contiene</b>; la bureta, en cambio, mide lo que <b>libera</b>.'},
+    ]
+  },
+  {
+    id:17, area:'vidrio', emoji:'🥄', name:'Porcelana y Calor Extremo',
+    intro:'La porcelana aguanta donde el vidrio no llega.',
+    achs:[], steps:[
+      {type:'classify', icon:'🍶', q:'Asigna cada útil de porcelana a su uso.',
+        bins:[ {id:'cri',name:'🫕 Crisol'},{id:'cap',name:'🥣 Cápsula'},{id:'mor',name:'⚱️ Mortero'} ],
+        pieces:[
+          {e:'🔥',t:'Calcinar y fundir a alta temperatura',bin:'cri'},
+          {e:'💨',t:'Evaporar y secar líquidos',bin:'cap'},
+          {e:'⛏️',t:'Triturar y pulverizar sólidos',bin:'mor'},
+        ],
+        ex:'Crisol calcina, cápsula evapora, mortero tritura. La porcelana resiste corrosión y choque térmico.'},
+      {type:'slider', icon:'🌋', q:'¿Qué temperatura máxima aprox. soporta un crisol de porcelana?',
+        min:400, max:1800, target:1350, tol:120, unit:'°C',
+        ex:'El crisol de porcelana resiste hasta <b>~1350 °C</b>, ideal para calcinación.'},
+    ]
+  },
+  {
+    id:18, area:'vidrio', emoji:'🛠️', name:'El Soporte Universal',
+    intro:'El esqueleto de todo montaje de laboratorio.',
+    achs:[], steps:[
+      {type:'classify', icon:'🧩', q:'Une cada parte del soporte con su función.',
+        bins:[ {id:'base',name:'🟫 Base'},{id:'var',name:'📍 Varilla'},{id:'nuez',name:'🔩 Nuez'},{id:'pin',name:'🗜️ Pinza'} ],
+        pieces:[
+          {e:'⚓',t:'Da estabilidad y peso',bin:'base'},
+          {e:'📏',t:'Sostiene en vertical',bin:'var'},
+          {e:'↕️',t:'Ajusta la altura',bin:'nuez'},
+          {e:'🤏',t:'Sujeta el material',bin:'pin'},
+        ],
+        ex:'Base (estabilidad) → varilla (vertical) → nuez (altura) → pinza (sujeción).'},
+      {type:'quiz', icon:'🔥', q:'Al montar un equipo de vidrio, debes hacerlo…',
+        opts:[ {e:'🧘',t:'Firme y sin tensiones',ok:true},{e:'💪',t:'Lo más apretado posible'},{e:'🤸',t:'Suelto para que vibre'},{e:'⚡',t:'Rápido sin revisar'} ],
+        ex:'Monta <b>firme pero sin tensiones</b>: las tensiones agrietan el vidrio.'},
+    ]
+  },
+  {
+    id:19, area:'vidrio', emoji:'🩹', name:'Vidrio en Tapones (Seguridad)',
+    intro:'Insertar tubos de vidrio es de los accidentes más comunes.',
+    achs:[], steps:[
+      {type:'order', icon:'🧤', q:'Ordena cómo insertar un tubo de vidrio en un tapón con seguridad.',
+        items:[ {t:'Lubricar con glicerina',rank:1},{t:'Ponerse guantes de cuero',rank:2},{t:'Insertar con movimiento rotatorio suave',rank:3},{t:'No forzar: si no entra, cambiar tapón o tubo',rank:4} ],
+        ex:'Glicerina + guantes + giro suave. Si no entra fácil, <b>nunca fuerces</b>: cambia la pieza.'},
+      {type:'quiz', icon:'🔥', q:'¿Cómo eliminas los bordes cortantes de un tubo de vidrio?',
+        opts:[ {e:'🔥',t:'Pasándolos por la llama (pulido a fuego)',ok:true},{e:'🪚',t:'Con una sierra'},{e:'💧',t:'Con agua fría'},{e:'🧂',t:'Con sal'} ],
+        ex:'Los <b>bordes cortantes se eliminan con la llama</b> antes de usar el tubo.'},
+    ]
+  },
+  {
+    id:20, area:'vidrio', emoji:'🏅', name:'Examen: Materiales',
+    intro:'Repaso integral de instrumentos y materiales.',
+    achs:['vidrio'], steps:[
+      {type:'quiz', icon:'🔬', q:'¿Qué instrumento es el MÁS versátil del laboratorio?',
+        opts:[ {e:'🥤',t:'Vaso de precipitados',ok:true},{e:'💉',t:'Bureta'},{e:'🍶',t:'Matraz aforado'},{e:'🫙',t:'Desecador'} ],
+        ex:'El <b>vaso de precipitados</b> mezcla, disuelve, calienta y contiene: el más versátil.'},
+      {type:'classify', icon:'🗂️', q:'Clasifica por material (repaso general).',
+        bins:[ {id:'v',name:'🧪 Vidrio'},{id:'p',name:'🍶 Porcelana'},{id:'m',name:'🔩 Metal'},{id:'pl',name:'🥡 Plástico'} ],
+        pieces:[
+          {e:'💧',t:'Pipeta',bin:'v'},
+          {e:'🫕',t:'Crisol',bin:'p'},
+          {e:'🔥',t:'Trípode',bin:'m'},
+          {e:'🧴',t:'Frasco de almacenamiento',bin:'pl'},
+          {e:'🥣',t:'Mortero',bin:'p'},
+        ],
+        ex:'Vidrio (pipeta), porcelana (crisol, mortero), metal (trípode), plástico (frascos).'},
+      {type:'quiz', icon:'🛡️', q:'Norma básica: ¿qué protección ocular se usa SIEMPRE?',
+        opts:[ {e:'🥽',t:'Gafas de seguridad (no lentes de contacto)',ok:true},{e:'😎',t:'Lentes de sol'},{e:'👓',t:'Cualquier gafa'},{e:'🙈',t:'Ninguna'} ],
+        ex:'Gafas de seguridad siempre. Los <b>lentes de contacto están prohibidos</b>: acumulan vapores debajo.'},
+    ]
+  },
+
+  /* ====================== BLOQUE LÍQUIDOS Y SÓLIDOS (21-30) ====================== */
+  {
+    id:21, area:'solidos', emoji:'🧊', name:'Estados de la Materia',
+    intro:'Sólido, líquido y gas: forma, volumen y fuerzas.',
+    achs:[], steps:[
+      {type:'classify', icon:'🔀', q:'Asigna cada propiedad a su estado.',
+        bins:[ {id:'sol',name:'🧊 Sólido'},{id:'liq',name:'💧 Líquido'},{id:'gas',name:'💨 Gas'} ],
+        pieces:[
+          {e:'📦',t:'Forma y volumen definidos',bin:'sol'},
+          {e:'🫗',t:'Volumen definido, forma variable',bin:'liq'},
+          {e:'🎈',t:'Forma y volumen indefinidos',bin:'gas'},
+          {e:'🧱',t:'Fuerzas intermoleculares muy fuertes',bin:'sol'},
+          {e:'🌬️',t:'Fuerzas débiles, movimiento caótico',bin:'gas'},
+        ],
+        ex:'Sólido: todo definido, fuerzas fuertes. Líquido: volumen fijo, forma libre. Gas: todo indefinido, fuerzas débiles.'},
+      {type:'quiz', icon:'🌡️', q:'¿Cómo se llama el paso de sólido directamente a gas?',
+        opts:[ {e:'☁️',t:'Sublimación',ok:true},{e:'💧',t:'Fusión'},{e:'🌫️',t:'Condensación'},{e:'❄️',t:'Solidificación'} ],
+        ex:'<b>Sublimación</b>: sólido → gas sin pasar por líquido (ej. hielo seco).'},
+    ]
+  },
+  {
+    id:22, area:'solidos', emoji:'🧬', name:'Clasifica la Materia',
+    intro:'Mezclas vs sustancias puras.',
+    achs:[], steps:[
+      {type:'classify', icon:'🔍', q:'Clasifica cada ejemplo.',
+        bins:[ {id:'ele',name:'⚛️ Elemento'},{id:'comp',name:'🧪 Compuesto'},{id:'mhom',name:'🥤 Mezcla homogénea'},{id:'mhet',name:'🥗 Mezcla heterogénea'} ],
+        pieces:[
+          {e:'🪙',t:'Oro (Au)',bin:'ele'},
+          {e:'💧',t:'Agua (H₂O)',bin:'comp'},
+          {e:'🧂',t:'Agua con sal disuelta',bin:'mhom'},
+          {e:'🥙',t:'Agua con arena',bin:'mhet'},
+        ],
+        ex:'Elemento (Au) → compuesto (H₂O) → solución uniforme (agua+sal) → mezcla con fases visibles (agua+arena).'},
+      {type:'quiz', icon:'🌫️', q:'Una emulsión, suspensión o coloide es una mezcla…',
+        opts:[ {e:'🥗',t:'Heterogénea',ok:true},{e:'🥤',t:'Homogénea'},{e:'⚛️',t:'Un elemento'},{e:'🧪',t:'Un compuesto puro'} ],
+        ex:'Suspensiones, coloides y emulsiones son <b>mezclas heterogéneas</b> (se distinguen fases).'},
+    ]
+  },
+  {
+    id:23, area:'solidos', emoji:'📊', name:'Propiedades Físicas',
+    intro:'Densidad, solubilidad, viscosidad y más.',
+    achs:[], steps:[
+      {type:'classify', icon:'🧠', q:'Une cada propiedad con su definición.',
+        bins:[ {id:'den',name:'⚖️ Densidad'},{id:'vis',name:'🍯 Viscosidad'},{id:'sol',name:'🧂 Solubilidad'},{id:'ten',name:'💧 Tensión superficial'} ],
+        pieces:[
+          {e:'➗',t:'Relación masa/volumen',bin:'den'},
+          {e:'🐌',t:'Resistencia al flujo',bin:'vis'},
+          {e:'🥄',t:'Cuánto soluto se disuelve',bin:'sol'},
+          {e:'🫧',t:'Fuerza que une la superficie',bin:'ten'},
+        ],
+        ex:'Densidad = masa/volumen; viscosidad = resistencia a fluir; solubilidad = cuánto se disuelve; tensión = cohesión superficial.'},
+      {type:'quiz', icon:'🌡️', q:'La viscosidad de un líquido, al subir la temperatura…',
+        opts:[ {e:'📉',t:'Disminuye (fluye más fácil)',ok:true},{e:'📈',t:'Aumenta'},{e:'➖',t:'No cambia'},{e:'🔁',t:'Se vuelve sólida'} ],
+        ex:'Al calentar, la <b>viscosidad baja</b>: el líquido fluye más fácilmente.'},
+    ]
+  },
+  {
+    id:24, area:'solidos', emoji:'🔥', name:'Ignición de Crisoles',
+    intro:'Calcinar precipitados sin perder muestra.',
+    achs:[], steps:[
+      {type:'order', icon:'🧯', q:'Ordena el proceso de ignición de un precipitado.',
+        items:[ {t:'Usar papel sin cenizas (ashless)',rank:1},{t:'Secado inicial en estufa',rank:2},{t:'Calcinación en mufla o mechero',rank:3},{t:'Enfriar en desecador antes de pesar',rank:4} ],
+        ex:'Papel ashless → estufa → calcinación → enfriar en desecador. Tapa el crisol al inicio para no perder partículas.'},
+      {type:'quiz', icon:'⚖️', q:'¿Por qué se "tara" el crisol vacío con el mismo proceso térmico?',
+        opts:[ {e:'🎯',t:'Para eliminar errores sistemáticos',ok:true},{e:'🎨',t:'Para que cambie de color'},{e:'🧊',t:'Para enfriarlo'},{e:'💨',t:'Para limpiarlo'} ],
+        ex:'Tarar con el mismo tratamiento térmico <b>cancela errores sistemáticos</b> de masa.'},
+    ]
+  },
+  {
+    id:25, area:'solidos', emoji:'⚖️', name:'La Balanza',
+    intro:'Métodos de pesada y cuidados.',
+    achs:[], steps:[
+      {type:'quiz', icon:'🔧', q:'El método de Borda (sustitución) sirve para…',
+        opts:[ {e:'⚖️',t:'Eliminar la desigualdad de brazos de la balanza',ok:true},{e:'🌡️',t:'Medir temperatura'},{e:'💧',t:'Medir volumen'},{e:'🎨',t:'Identificar color'} ],
+        ex:'El <b>método de Borda</b> (sustitución) cancela el error por <b>brazos desiguales</b>.'},
+      {type:'classify', icon:'🧼', q:'¿Buen cuidado de la balanza? Arrastra.',
+        bins:[ {id:'si',name:'✅ Sí'},{id:'no',name:'❌ No'} ],
+        pieces:[
+          {e:'📐',t:'Nivelar antes de usar',bin:'si'},
+          {e:'🧹',t:'Limpiar el platillo tras usar',bin:'si'},
+          {e:'🔻',t:'Dejarla descargada al terminar',bin:'si'},
+          {e:'🌬️',t:'Pesar con corriente de aire',bin:'no'},
+          {e:'🥵',t:'Pesar objeto caliente',bin:'no'},
+        ],
+        ex:'Nivela, limpia y deja descargada. Evita corrientes de aire y objetos calientes.'},
+    ]
+  },
+  {
+    id:26, area:'liquidos', emoji:'🧪', name:'Almacenar Líquidos',
+    intro:'Cada líquido, su tapón y su frasco.',
+    achs:[], steps:[
+      {type:'classify', icon:'🔐', q:'Une cada caso con su forma de almacenamiento.',
+        bins:[ {id:'esm',name:'🔒 Tapón esmerilado'},{id:'ros',name:'🌀 Tapón de rosca'},{id:'amb',name:'🟤 Frasco ámbar'},{id:'nev',name:'🧊 Nevera'} ],
+        pieces:[
+          {e:'💨',t:'Líquidos volátiles y reactivos',bin:'esm'},
+          {e:'🥤',t:'Disoluciones comunes',bin:'ros'},
+          {e:'☀️',t:'Sustancias fotosensibles',bin:'amb'},
+          {e:'🌡️',t:'Reactivos termolábiles',bin:'nev'},
+        ],
+        ex:'Esmerilado (volátiles), rosca (comunes), ámbar (luz), nevera (termolábiles).'},
+      {type:'quiz', icon:'🏷️', q:'Toda etiqueta de reactivo debe incluir…',
+        opts:[ {e:'📋',t:'Nombre, fórmula, concentración y fecha',ok:true},{e:'😀',t:'Solo un dibujo'},{e:'🔢',t:'Solo un número'},{e:'🤷',t:'Nada, se reconoce solo'} ],
+        ex:'Etiqueta completa: <b>nombre, fórmula, concentración y fecha</b> (más pictogramas de peligro).'},
+    ]
+  },
+  {
+    id:27, area:'liquidos', emoji:'💉', name:'Pipetas y Goteros',
+    intro:'Transferir líquidos sin contaminar.',
+    achs:[], steps:[
+      {type:'classify', icon:'👍', q:'¿Uso correcto o incorrecto del gotero/pipeta? Arrastra.',
+        bins:[ {id:'ok',name:'✅ Correcto'},{id:'no',name:'❌ Incorrecto'} ],
+        pieces:[
+          {e:'📍',t:'Sostener verticalmente',bin:'ok'},
+          {e:'🎈',t:'Usar pera de goma',bin:'ok'},
+          {e:'👄',t:'Succionar con la boca',bin:'no'},
+          {e:'🫳',t:'Tocar las paredes del recipiente',bin:'no'},
+          {e:'↩️',t:'Reintroducir el exceso',bin:'no'},
+        ],
+        ex:'Vertical, con pera de goma. Nunca con la boca, sin tocar paredes ni reintroducir excedente.'},
+      {type:'quiz', icon:'🎯', q:'Para medir un volumen variable en una titulación usas…',
+        opts:[ {e:'💧',t:'Bureta',ok:true},{e:'🍶',t:'Matraz aforado'},{e:'🥤',t:'Vaso de precipitados'},{e:'🫙',t:'Desecador'} ],
+        ex:'La <b>bureta</b> dispensa volúmenes variables gota a gota con su llave de paso.'},
+    ]
+  },
+  {
+    id:28, area:'liquidos', emoji:'🎯', name:'Exactitud vs Precisión',
+    intro:'No es lo mismo dar en el centro que repetir igual.',
+    achs:[], steps:[
+      {type:'quiz', icon:'🎯', q:'Exactitud significa…',
+        opts:[ {e:'🎯',t:'Cercanía al valor verdadero',ok:true},{e:'🔁',t:'Repetir el mismo resultado'},{e:'⚡',t:'Medir rápido'},{e:'💰',t:'Ser costoso'} ],
+        ex:'<b>Exactitud</b> = cerca del valor real. <b>Precisión</b> = resultados repetibles entre sí.'},
+      {type:'quiz', icon:'🔢', q:'En 25.3 mL, ¿cuál es el dígito dudoso?',
+        opts:[ {e:'3️⃣',t:'El 3 (último estimado)',ok:true},{e:'2️⃣',t:'El 2'},{e:'5️⃣',t:'El 5'},{e:'🚫',t:'Ninguno' } ],
+        ex:'El <b>último dígito</b> es el estimado (dudoso); 2 y 5 son ciertos.'},
+      {type:'classify', icon:'⚙️', q:'¿El error es sistemático o aleatorio? Arrastra.',
+        bins:[ {id:'sis',name:'📏 Sistemático'},{id:'ale',name:'🎲 Aleatorio'} ],
+        pieces:[
+          {e:'⚖️',t:'Balanza mal calibrada siempre suma 0.5 g',bin:'sis'},
+          {e:'🌬️',t:'Corrientes de aire que varían cada lectura',bin:'ale'},
+          {e:'📐',t:'Instrumento descalibrado constante',bin:'sis'},
+        ],
+        ex:'Sistemático: error constante (afecta exactitud). Aleatorio: varía al azar (afecta precisión).'},
+    ]
+  },
+  {
+    id:29, area:'liquidos', emoji:'🧯', name:'Seguridad en el Laboratorio',
+    intro:'Protección personal y emergencias.',
+    achs:[], steps:[
+      {type:'classify', icon:'🚑', q:'Une cada emergencia con su primera acción.',
+        bins:[ {id:'ojo',name:'👁️ Ojos'},{id:'que',name:'🔥 Quemadura'},{id:'env',name:'☠️ Envenenamiento'} ],
+        pieces:[
+          {e:'🚿',t:'Lavar con agua 15 min, párpados abiertos',bin:'ojo'},
+          {e:'🧊',t:'Agua fría y gasa estéril, sin cremas',bin:'que'},
+          {e:'📢',t:'Avisar al instructor, no inducir vómito',bin:'env'},
+        ],
+        ex:'Ojos: agua 15 min. Quemadura: agua fría + gasa. Envenenamiento: avisar, sin provocar vómito.'},
+      {type:'quiz', icon:'🧪', q:'Al diluir un ácido concentrado, siempre…',
+        opts:[ {e:'💧',t:'Agregas el ácido al agua, nunca al revés',ok:true},{e:'🔄',t:'Agregas agua al ácido'},{e:'🤝',t:'Da igual el orden'},{e:'🔥',t:'Lo calientas primero'} ],
+        ex:'<b>Ácido al agua, nunca al revés</b>: evita salpicaduras por calor de dilución.'},
+    ]
+  },
+  {
+    id:30, area:'liquidos', emoji:'🏅', name:'Examen: Líquidos y Sólidos',
+    intro:'Repaso integral del manejo de materia.',
+    achs:[], steps:[
+      {type:'quiz', icon:'🚱', q:'Regla de oro inquebrantable:',
+        opts:[ {e:'👄',t:'Nunca pipetear con la boca',ok:true},{e:'🍴',t:'Comer durante la práctica'},{e:'🏃',t:'Correr en el laboratorio'},{e:'🧤',t:'Reutilizar guantes' } ],
+        ex:'Nunca pipetees con la boca: usa pera de goma o propipeta.'},
+      {type:'order', icon:'🧂', q:'Ordena: extraer un sólido correctamente.',
+        items:[ {t:'Leer la etiqueta',rank:1},{t:'Inclinar el frasco hacia la tapa',rank:2},{t:'Retirar la tapa con el sólido',rank:3},{t:'Dosificar con golpecitos suaves',rank:4} ],
+        ex:'Etiqueta → inclinar → retirar tapa → dosificar. Nunca devuelvas el exceso.'},
+      {type:'classify', icon:'🔬', q:'¿Técnica de separación correcta? Arrastra.',
+        bins:[ {id:'f',name:'🧫 Filtración'},{id:'d',name:'🫗 Decantación'},{id:'e',name:'☀️ Evaporación'} ],
+        pieces:[
+          {e:'🪨',t:'Arena en agua',bin:'f'},
+          {e:'🛢️',t:'Aceite y agua',bin:'d'},
+          {e:'🧂',t:'Sal disuelta',bin:'e'},
+        ],
+        ex:'Filtración (sólido insoluble), decantación (inmiscibles), evaporación (soluto disuelto).'},
+    ]
+  },
+
+  /* ====================== BLOQUE CALENTAMIENTO (31-40) ====================== */
+  {
+    id:31, area:'calor', emoji:'❓', name:'¿Por qué Calentar?',
+    intro:'Las razones del calor en química.',
+    achs:[], steps:[
+      {type:'classify', icon:'🎯', q:'Une cada objetivo con el efecto del calor.',
+        bins:[ {id:'vel',name:'⚡ Velocidad'},{id:'dis',name:'🥄 Disolver'},{id:'eva',name:'💨 Evaporar'},{id:'des',name:'🔥 Destilar'} ],
+        pieces:[
+          {e:'🏃',t:'Aumentar la velocidad de reacción',bin:'vel'},
+          {e:'🧂',t:'Disolver sólidos difíciles',bin:'dis'},
+          {e:'☁️',t:'Concentrar disoluciones',bin:'eva'},
+          {e:'🌡️',t:'Separar por punto de ebullición',bin:'des'},
+        ],
+        ex:'El calor acelera reacciones, disuelve, evapora solventes y permite destilaciones.'},
+      {type:'quiz', icon:'🧊', q:'¿Qué vidrio soporta cambios térmicos bruscos?',
+        opts:[ {e:'🔬',t:'Borosilicato (Pyrex)',ok:true},{e:'🪟',t:'Vidrio ordinario'},{e:'🍷',t:'Cristal de plomo'},{e:'🟢',t:'Vidrio coloreado' } ],
+        ex:'El <b>borosilicato (Pyrex)</b> aguanta choques térmicos; el ordinario se agrieta.'},
+    ]
+  },
+  {
+    id:32, area:'calor', emoji:'🌊', name:'Transferencia de Calor',
+    intro:'Conducción, convección y radiación a fondo.',
+    achs:[], steps:[
+      {type:'quiz', icon:'📡', q:'¿Qué mecanismo NO necesita medio material y viaja en el vacío?',
+        opts:[ {e:'📡',t:'Radiación',ok:true},{e:'🤝',t:'Conducción'},{e:'🌊',t:'Convección'},{e:'💧',t:'Capilaridad' } ],
+        ex:'La <b>radiación</b> viaja por ondas electromagnéticas, incluso en el vacío (como la mufla).'},
+      {type:'quiz', icon:'🔥', q:'¿Por qué una mufla llega a 1200 °C y una placa solo a ~400 °C?',
+        opts:[ {e:'📡',t:'La mufla usa radiación infrarroja; la placa, conducción',ok:true},{e:'💧',t:'La placa usa agua'},{e:'⚡',t:'La placa no tiene electricidad'},{e:'🌬️',t:'La mufla usa viento' } ],
+        ex:'La mufla calienta por <b>radiación IR</b> (alcanza más temperatura) y la placa por <b>conducción</b> directa.'},
+    ]
+  },
+  {
+    id:33, area:'calor', emoji:'🧠', name:'Regla del Calentamiento',
+    intro:'«Si hierve, baño María lo resuelve…»',
+    achs:[], steps:[
+      {type:'classify', icon:'🎲', q:'Aplica la regla: ¿qué fuente para cada caso?',
+        bins:[ {id:'bm',name:'🛁 Baño María'},{id:'man',name:'🧥 Manta/aceite'},{id:'muf',name:'🔥 Mufla'} ],
+        pieces:[
+          {e:'💧',t:'Calentar algo a ~80 °C suavemente',bin:'bm'},
+          {e:'🍷',t:'Destilar un líquido inflamable',bin:'man'},
+          {e:'🪨',t:'Calcinar a 1000 °C',bin:'muf'},
+        ],
+        ex:'«Si hierve, baño María; si arde, sin llama (manta/aceite); si quema mucho, la mufla».'},
+      {type:'quiz', icon:'📏', q:'Principio general al elegir fuente de calor:',
+        opts:[ {e:'⬇️',t:'La de menor temperatura que cumpla el objetivo',ok:true},{e:'⬆️',t:'Siempre la más caliente'},{e:'🎲',t:'Cualquiera al azar'},{e:'🔥',t:'Siempre llama directa' } ],
+        ex:'Usa la fuente de <b>menor temperatura suficiente</b>: más seguridad y control.'},
+    ]
+  },
+  {
+    id:34, area:'calor', emoji:'🔧', name:'Partes del Mechero',
+    intro:'Anatomía del mechero Bunsen.',
+    achs:[], steps:[
+      {type:'classify', icon:'🧩', q:'Une cada parte del mechero con su función.',
+        bins:[ {id:'vir',name:'🔄 Virola'},{id:'chi',name:'🛢️ Chimenea'},{id:'lla',name:'🎚️ Llave de gas'},{id:'pie',name:'🟫 Soporte/pie'} ],
+        pieces:[
+          {e:'🌬️',t:'Regula la entrada de aire',bin:'vir'},
+          {e:'🔥',t:'Tubo donde sube la mezcla y arde',bin:'chi'},
+          {e:'⛽',t:'Controla el flujo de gas',bin:'lla'},
+          {e:'⚓',t:'Base pesada que da estabilidad',bin:'pie'},
+        ],
+        ex:'Virola (aire), chimenea (combustión), llave (gas), pie (estabilidad).'},
+      {type:'quiz', icon:'📅', q:'¿Quién inventó el mechero Bunsen (1855)?',
+        opts:[ {e:'👨‍🔬',t:'Robert Bunsen, químico alemán',ok:true},{e:'🧑‍🔬',t:'Marie Curie'},{e:'⚗️',t:'Antoine Lavoisier'},{e:'🍎',t:'Isaac Newton' } ],
+        ex:'Lo inventó <b>Robert Bunsen</b> en 1855.'},
+    ]
+  },
+  {
+    id:35, area:'calor', emoji:'🔵', name:'Zonas de la Llama',
+    intro:'Dónde está realmente el calor.',
+    achs:[], steps:[
+      {type:'order', icon:'🌡️', q:'Ordena las zonas de la llama oxidante de MENOR a MAYOR temperatura.',
+        items:[ {t:'Exterior / cono externo (~150 °C)',rank:1},{t:'Cono interno, gas sin quemar (~300 °C)',rank:2},{t:'Zona de combustión activa (~800 °C)',rank:3},{t:'Punta azulada, región más caliente (~1100 °C)',rank:4} ],
+        ex:'La <b>punta azulada</b> sobre el cono interno es lo más caliente (~1000-1200 °C).'},
+      {type:'quiz', icon:'🟡', q:'La llama amarilla (luminosa) se obtiene…',
+        opts:[ {e:'🚪',t:'Cerrando la entrada de aire',ok:true},{e:'🌬️',t:'Abriendo el aire al máximo'},{e:'💧',t:'Echando agua'},{e:'⛽',t:'Cortando el gas' } ],
+        ex:'Cerrando el aire hay combustión incompleta → llama amarilla con hollín y menos calor.'},
+    ]
+  },
+  {
+    id:36, area:'calor', emoji:'🔌', name:'Calentamiento Eléctrico',
+    intro:'Placas, mantas, hornos y estufas.',
+    achs:[], steps:[
+      {type:'classify', icon:'🌡️', q:'Une cada equipo con su temperatura máxima aproximada.',
+        bins:[ {id:'pla',name:'🔲 Placa ~400 °C'},{id:'man',name:'🧥 Manta ~450 °C'},{id:'est',name:'♨️ Estufa ~300 °C'},{id:'muf',name:'🔥 Mufla ~1200 °C'} ],
+        pieces:[
+          {e:'🥤',t:'Calentar beakers y erlenmeyers',bin:'pla'},
+          {e:'⚗️',t:'Envolver matraz para destilar',bin:'man'},
+          {e:'🌬️',t:'Secar y esterilizar con aire',bin:'est'},
+          {e:'🪨',t:'Calcinar por radiación',bin:'muf'},
+        ],
+        ex:'Placa (~400 °C), manta (~450 °C), estufa de desecación (~300 °C), mufla (~1200 °C).'},
+      {type:'quiz', icon:'⚠️', q:'¿Por qué no dejar evaporar del todo el líquido en una manta?',
+        opts:[ {e:'💥',t:'Se pierde el distribuidor de calor y el vidrio se rompe',ok:true},{e:'🎨',t:'Cambia de color'},{e:'🔇',t:'Hace ruido'},{e:'🐢',t:'Calienta lento' } ],
+        ex:'Sin líquido, la pared en contacto se sobrecalienta y se dilata desigual → <b>rotura</b>.'},
+    ]
+  },
+  {
+    id:37, area:'calor', emoji:'🏭', name:'Hornos y Estufas',
+    intro:'Diferencias clave entre horno y estufa.',
+    achs:[], steps:[
+      {type:'classify', icon:'🔀', q:'¿Es propio de un HORNO o de una ESTUFA? Arrastra.',
+        bins:[ {id:'hor',name:'🔥 Horno'},{id:'est',name:'♨️ Estufa'} ],
+        pieces:[
+          {e:'🌋',t:'500-1500 °C',bin:'hor'},
+          {e:'🧱',t:'Cámara refractaria, sin circulación',bin:'hor'},
+          {e:'🌡️',t:'40-300 °C',bin:'est'},
+          {e:'🌬️',t:'Circulación de aire activa',bin:'est'},
+          {e:'💧',t:'Determinación de humedad',bin:'est'},
+        ],
+        ex:'Horno: muy alta T, refractario. Estufa: T moderada, con circulación de aire (secado/esterilización).'},
+      {type:'quiz', icon:'🛡️', q:'Seguridad con la mufla:',
+        opts:[ {e:'🐢',t:'Precalentar gradual y no abrir a alta T',ok:true},{e:'⚡',t:'Abrir de golpe en caliente'},{e:'💧',t:'Enfriar con agua'},{e:'🚪',t:'Dejarla siempre abierta' } ],
+        ex:'Calienta y enfría gradual; abrir en caliente da <b>choque térmico</b> que daña resistencias.'},
+    ]
+  },
+  {
+    id:38, area:'calor', emoji:'🛁', name:'Baños de Calefacción',
+    intro:'Baño María, de arena y de aceite.',
+    achs:[], steps:[
+      {type:'classify', icon:'🌡️', q:'Une cada baño con su temperatura máxima.',
+        bins:[ {id:'agua',name:'💧 Agua ~100 °C'},{id:'aceite',name:'🛢️ Aceite ~250 °C'},{id:'arena',name:'🏖️ Arena ~300 °C'} ],
+        pieces:[
+          {e:'🌡️',t:'Sensibles, hasta hervir el agua',bin:'agua'},
+          {e:'🔥',t:'Inflamables sin llama, hasta 250 °C',bin:'aceite'},
+          {e:'🟠',t:'Matraces redondos, inerte e ininflamable',bin:'arena'},
+        ],
+        ex:'Agua (~100 °C), aceite (~250 °C, inflamables sin llama), arena (~300 °C, inerte).'},
+      {type:'quiz', icon:'♻️', q:'El baño María con reflujo permite…',
+        opts:[ {e:'🔁',t:'Operación continua devolviendo el vapor de agua',ok:true},{e:'💨',t:'Evaporar el agua rápido'},{e:'❄️',t:'Congelar la muestra'},{e:'⚡',t:'Subir a 500 °C' } ],
+        ex:'El condensador del reflujo <b>devuelve el agua</b> y permite digestiones prolongadas sin reponer.'},
+    ]
+  },
+  {
+    id:39, area:'calor', emoji:'🧮', name:'Cálculos de Calor',
+    intro:'Energía, tiempo y resistencia eléctrica.',
+    achs:[], steps:[
+      {type:'quiz', icon:'🔥', q:'Para calentar 1000 g de agua de 20 a 100 °C: Q = m·cₑ·ΔT. ¿Cuánto calor?',
+        opts:[ {e:'🔢',t:'80 000 calorías',ok:true},{e:'1️⃣',t:'1 000 calorías'},{e:'💯',t:'100 calorías'},{e:'🌡️',t:'20 calorías' } ],
+        ex:'Q = 1000 × 1 × (100−20) = <b>80 000 cal</b> (cₑ del agua = 1 cal/g·°C).'},
+      {type:'slider', icon:'⏱️', q:'Con un inmersor de 1000 W: t = 80000 / (0.24×1000). ¿Cuántos segundos aprox?',
+        min:100, max:600, target:333, tol:25, unit:' s',
+        ex:'E = 0.24·P·t → 80000 = 240·t → t ≈ <b>333 s</b> (~5 min 33 s).'},
+      {type:'quiz', icon:'⚡', q:'Resistencia de un inmersor de 1000 W a 220 V: R = V²/P. ¿Cuánto?',
+        opts:[ {e:'🔌',t:'48.4 Ω',ok:true},{e:'🔟',t:'10 Ω'},{e:'💯',t:'220 Ω'},{e:'🔢',t:'1000 Ω' } ],
+        ex:'R = V²/P = 220²/1000 = 48 400/1000 = <b>48.4 Ω</b>.'},
+    ]
+  },
+  {
+    id:40, area:'calor', emoji:'🏅', name:'Examen: Calentamiento',
+    intro:'Repaso integral y errores comunes.',
+    achs:['calor'], steps:[
+      {type:'classify', icon:'❌', q:'¿Acción segura o ERROR peligroso? Arrastra.',
+        bins:[ {id:'ok',name:'✅ Seguro'},{id:'err',name:'❌ Error'} ],
+        pieces:[
+          {e:'🟠',t:'Fondo redondo con baño de aceite',bin:'ok'},
+          {e:'🧯',t:'Apagar gas primero, luego aire',bin:'ok'},
+          {e:'🔥',t:'Llama directa sobre etanol',bin:'err'},
+          {e:'🍶',t:'Calentar matraz fondo plano sobre llama',bin:'err'},
+          {e:'🔒',t:'Calentar recipiente cerrado herméticamente',bin:'err'},
+        ],
+        ex:'Fondo redondo + baño y apagar gas primero son correctos. Llama sobre inflamables, fondo plano y cerrados = peligro.'},
+      {type:'quiz', icon:'🧯', q:'En caso de fuego de gas o aceite, ¿qué NUNCA usas?',
+        opts:[ {e:'💧',t:'Agua',ok:true},{e:'🧯',t:'Extintor de CO₂'},{e:'🏖️',t:'Arena seca'},{e:'🧥',t:'Manta ignífuga' } ],
+        ex:'<b>Nunca agua</b> en fuego de gas/aceite: usa CO₂ o arena seca.'},
+    ]
+  },
+
+  /* ====================== BLOQUE PRESIÓN/VACÍO (41-50) ====================== */
+  {
+    id:41, area:'vacio', emoji:'📐', name:'Tipos de Presión',
+    intro:'Absoluta, manométrica, vacío y diferencial.',
+    achs:[], steps:[
+      {type:'classify', icon:'🧮', q:'Une cada tipo de presión con su definición.',
+        bins:[ {id:'abs',name:'🎯 Absoluta'},{id:'man',name:'➖ Manométrica'},{id:'vac',name:'🌀 Vacío'},{id:'dif',name:'↔️ Diferencial'} ],
+        pieces:[
+          {e:'0️⃣',t:'Medida desde el vacío perfecto',bin:'abs'},
+          {e:'📊',t:'Diferencia respecto a la atmosférica',bin:'man'},
+          {e:'⬇️',t:'Manométrica negativa (bajo la atmósfera)',bin:'vac'},
+          {e:'🔀',t:'Diferencia entre dos puntos del sistema',bin:'dif'},
+        ],
+        ex:'Absoluta (desde el cero), manométrica (vs atmósfera), vacío (manométrica negativa), diferencial (entre dos puntos).'},
+      {type:'quiz', icon:'🧮', q:'¿Cuál es la relación correcta?',
+        opts:[ {e:'➕',t:'p_abs = p_man + p_atm',ok:true},{e:'➖',t:'p_abs = p_man − p_atm'},{e:'✖️',t:'p_abs = p_man × p_atm'},{e:'➗',t:'p_abs = p_man / p_atm' } ],
+        ex:'La presión <b>absoluta = manométrica + atmosférica</b>.'},
+    ]
+  },
+  {
+    id:42, area:'vacio', emoji:'🔄', name:'Conversión de Unidades',
+    intro:'Pascal, atm, mmHg y bar.',
+    achs:[], steps:[
+      {type:'quiz', icon:'🧮', q:'1 atm equivale a…',
+        opts:[ {e:'📊',t:'101 325 Pa = 760 mmHg = 1.013 bar',ok:true},{e:'🔟',t:'10 Pa'},{e:'💯',t:'100 mmHg'},{e:'1️⃣',t:'1 Pa' } ],
+        ex:'Memoriza: <b>1 atm = 101 325 Pa = 760 mmHg = 1.013 bar</b>.'},
+      {type:'quiz', icon:'📏', q:'¿Cuál es la unidad de presión del Sistema Internacional?',
+        opts:[ {e:'🅿️',t:'Pascal (Pa)',ok:true},{e:'🅰️',t:'Atmósfera'},{e:'💨',t:'mmHg'},{e:'🅱️',t:'Bar' } ],
+        ex:'El <b>pascal (Pa)</b> es la unidad SI de presión (1 Pa = 1 N/m²).'},
+    ]
+  },
+  {
+    id:43, area:'vacio', emoji:'📊', name:'Manómetros',
+    intro:'Tubo en U, Bourdon, diafragma y digital.',
+    achs:[], steps:[
+      {type:'classify', icon:'🔧', q:'Une cada manómetro con su característica.',
+        bins:[ {id:'u',name:'🇺 Tubo en U'},{id:'b',name:'🌀 Bourdon'},{id:'d',name:'🔲 Diafragma'},{id:'dig',name:'💻 Digital'} ],
+        pieces:[
+          {e:'💧',t:'Columna de líquido, no necesita calibración',bin:'u'},
+          {e:'🪙',t:'Tubo metálico curvo que se endereza',bin:'b'},
+          {e:'🛡️',t:'Membrana para fluidos corrosivos/viscosos',bin:'d'},
+          {e:'📶',t:'Sensor electrónico con registro de datos',bin:'dig'},
+        ],
+        ex:'Tubo U (líquido), Bourdon (tubo metálico), diafragma (membrana, corrosivos), digital (electrónico).'},
+      {type:'quiz', icon:'🎯', q:'Regla de selección: opera el manómetro a qué % de su escala completa.',
+        opts:[ {e:'🅰️',t:'~75 % de la escala',ok:true},{e:'💯',t:'100 %'},{e:'🔟',t:'10 %'},{e:'5️⃣',t:'50 %' } ],
+        ex:'Elige uno donde la presión de trabajo sea <b>~75 %</b> de la escala completa.'},
+    ]
+  },
+  {
+    id:44, area:'vacio', emoji:'🌀', name:'¿Qué es el Vacío?',
+    intro:'El vacío como herramienta de proceso.',
+    achs:[], steps:[
+      {type:'classify', icon:'🛠️', q:'Une cada uso del vacío con su beneficio.',
+        bins:[ {id:'fil',name:'⚡ Filtrar'},{id:'eva',name:'🌡️ Evaporar'},{id:'des',name:'🫧 Desgasificar'},{id:'sec',name:'🍃 Secar'} ],
+        pieces:[
+          {e:'☕',t:'Mayor diferencial de presión, más rápido',bin:'fil'},
+          {e:'⬇️',t:'Menor punto de ebullición, evapora a baja T',bin:'eva'},
+          {e:'💨',t:'Quita gases disueltos (HPLC)',bin:'des'},
+          {e:'🌞',t:'Seca sin degradación térmica',bin:'sec'},
+        ],
+        ex:'El vacío acelera filtraciones, baja el punto de ebullición, desgasifica y seca sin calor agresivo.'},
+      {type:'quiz', icon:'🔬', q:'¿Sobre qué propiedad física actúa el vacío en todos estos procesos?',
+        opts:[ {e:'💨',t:'La presión de vapor',ok:true},{e:'🎨',t:'El color'},{e:'🧲',t:'El magnetismo'},{e:'🔊',t:'El sonido' } ],
+        ex:'Al bajar la presión externa, se alcanza antes la <b>presión de vapor</b> y el líquido hierve a menor T.'},
+    ]
+  },
+  {
+    id:45, area:'vacio', emoji:'🛢️', name:'Bombas de Vacío',
+    intro:'Membrana, paletas, scroll y tornillo.',
+    achs:[], steps:[
+      {type:'classify', icon:'⚙️', q:'Une cada bomba con su rasgo distintivo.',
+        bins:[ {id:'mem',name:'🔲 Membrana'},{id:'pal',name:'🌀 Paletas'},{id:'scr',name:'🔃 Scroll'},{id:'tor',name:'🌪️ Tornillo'} ],
+        pieces:[
+          {e:'🧼',t:'Vacío limpio sin aceite (PTFE)',bin:'mem'},
+          {e:'🛢️',t:'Sellada con aceite, vacío profundo',bin:'pal'},
+          {e:'🤫',t:'Seca, silenciosa y poca vibración',bin:'scr'},
+          {e:'💪',t:'Robusta, grandes caudales y vapores',bin:'tor'},
+        ],
+        ex:'Membrana (limpia), paletas (aceite, profunda), scroll (seca silenciosa), tornillo (robusta y de gran caudal).'},
+      {type:'classify', icon:'⚖️', q:'¿Bomba seca o lubricada? Arrastra cada ventaja.',
+        bins:[ {id:'sec',name:'🧼 Seca'},{id:'lub',name:'🛢️ Lubricada'} ],
+        pieces:[
+          {e:'✨',t:'Sin contaminación por aceite',bin:'sec'},
+          {e:'🔧',t:'Mantenimiento mínimo',bin:'sec'},
+          {e:'🕳️',t:'Vacíos más profundos',bin:'lub'},
+          {e:'⏳',t:'Mayor durabilidad mecánica',bin:'lub'},
+        ],
+        ex:'Secas: limpias y poco mantenimiento. Lubricadas: vacío más profundo pero requieren cambio de aceite.'},
+    ]
+  },
+  {
+    id:46, area:'vacio', emoji:'🔗', name:'Línea de Vacío',
+    intro:'Componentes y su orden correcto.',
+    achs:[], steps:[
+      {type:'order', icon:'🧵', q:'Ordena la línea de vacío desde el equipo hasta la bomba.',
+        items:[ {t:'Equipo (rotavapor, filtración…)',rank:1},{t:'Trampa fría (condensa vapores)',rank:2},{t:'Manómetro de vacío',rank:3},{t:'Bomba de vacío',rank:4} ],
+        ex:'Equipo → trampa fría → manómetro → bomba. La trampa protege la bomba de los vapores.'},
+      {type:'quiz', icon:'🧊', q:'¿Para qué sirve la trampa fría?',
+        opts:[ {e:'🧊',t:'Condensar vapores antes de la bomba',ok:true},{e:'🔥',t:'Calentar el sistema'},{e:'🎨',t:'Dar color'},{e:'📏',t:'Medir longitud' } ],
+        ex:'La <b>trampa fría</b> condensa vapores, prolonga la vida del aceite y evita contaminación cruzada.'},
+    ]
+  },
+  {
+    id:47, area:'vacio', emoji:'🌪️', name:'Filtración al Vacío',
+    intro:'El montaje Büchner-Kitasato.',
+    achs:[], steps:[
+      {type:'classify', icon:'🧰', q:'¿Qué pieza necesita una filtración al vacío? Arrastra.',
+        bins:[ {id:'si',name:'✅ Sí va'},{id:'no',name:'❌ No va'} ],
+        pieces:[
+          {e:'🦾',t:'Matraz Kitasato (brazo lateral)',bin:'si'},
+          {e:'🕳️',t:'Embudo Büchner + papel',bin:'si'},
+          {e:'🌀',t:'Bomba de vacío',bin:'si'},
+          {e:'🔥',t:'Mechero Bunsen',bin:'no'},
+          {e:'🍶',t:'Matraz aforado',bin:'no'},
+        ],
+        ex:'Kitasato + Büchner + bomba. El mechero y el aforado no intervienen.'},
+      {type:'quiz', icon:'⚡', q:'¿Por qué es más rápida que la filtración por gravedad?',
+        opts:[ {e:'🌀',t:'El diferencial de presión empuja el líquido',ok:true},{e:'🔥',t:'Porque hay calor'},{e:'🎨',t:'Por el color del papel'},{e:'🧲',t:'Por magnetismo' } ],
+        ex:'La succión crea un <b>diferencial de presión</b> que acelera el paso del líquido.'},
+    ]
+  },
+  {
+    id:48, area:'vacio', emoji:'🌡️', name:'Destilación al Vacío',
+    intro:'Bajar la presión para no quemar compuestos.',
+    achs:[], steps:[
+      {type:'quiz', icon:'⬇️', q:'¿Qué consigue reducir la presión en una destilación?',
+        opts:[ {e:'🌡️',t:'Baja el punto de ebullición; evapora a menor T',ok:true},{e:'⬆️',t:'Sube el punto de ebullición'},{e:'🎨',t:'Cambia el color'},{e:'🧊',t:'Congela el líquido' } ],
+        ex:'A menor presión, menor punto de ebullición → se evapora suave sin descomponer compuestos sensibles.'},
+      {type:'quiz', icon:'🧪', q:'El diclorometano hierve a 39.6 °C a 1 atm. Bajo vacío (~400 mbar) hierve a…',
+        opts:[ {e:'🌡️',t:'~20 °C',ok:true},{e:'🔥',t:'~80 °C'},{e:'☀️',t:'~100 °C'},{e:'🧊',t:'~−10 °C' } ],
+        ex:'Bajo vacío de ~400 mbar el diclorometano hierve a <b>~20 °C</b>: protege el compuesto del calor.'},
+    ]
+  },
+  {
+    id:49, area:'vacio', emoji:'⚠️', name:'Seguridad en Vacío',
+    intro:'Implosión, explosión y protocolo.',
+    achs:[], steps:[
+      {type:'order', icon:'🛡️', q:'Ordena el protocolo de operación segura en vacío.',
+        items:[ {t:'Verificar cristalería, juntas y trampas',rank:1},{t:'Aplicar el vacío gradualmente',rank:2},{t:'Controlar temperatura (Delta-20, <50 % matraz)',rank:3},{t:'Monitorear: detectar ebullición violenta',rank:4},{t:'Liberar el vacío antes de desconectar',rank:5} ],
+        ex:'Verificar → vacío gradual → controlar T → monitorear → liberar antes de desconectar.'},
+      {type:'quiz', icon:'🌊', q:'¿Cuál es el riesgo principal de un recipiente bajo vacío?',
+        opts:[ {e:'💥',t:'Implosión (colapsa hacia adentro)',ok:true},{e:'🎈',t:'Inflarse'},{e:'🌈',t:'Cambiar de color'},{e:'🔊',t:'Vibrar' } ],
+        ex:'La presión externa empuja hacia dentro: riesgo de <b>implosión</b>. Inspecciona siempre la cristalería.'},
+    ]
+  },
+  {
+    id:50, area:'vacio', emoji:'🏅', name:'Examen: Presión y Vacío',
+    intro:'Repaso integral.',
+    achs:['vacio'], steps:[
+      {type:'quiz', icon:'📐', q:'Presión es…',
+        opts:[ {e:'➗',t:'Fuerza / superficie',ok:true},{e:'✖️',t:'Fuerza × tiempo'},{e:'➕',t:'Masa + volumen'},{e:'🌡️',t:'Temperatura' } ],
+        ex:'p = F/S.'},
+      {type:'order', icon:'🔗', q:'Ordena la línea de vacío correcta.',
+        items:[ {t:'Equipo',rank:1},{t:'Trampa fría',rank:2},{t:'Manómetro',rank:3},{t:'Bomba',rank:4} ],
+        ex:'Equipo → trampa fría → manómetro → bomba.'},
+      {type:'classify', icon:'🛠️', q:'Une aplicación con su principio.',
+        bins:[ {id:'f',name:'⚡ Filtrar'},{id:'e',name:'🌡️ Evaporar'},{id:'d',name:'🫧 Desgasificar'} ],
+        pieces:[
+          {e:'☕',t:'Diferencial de presión',bin:'f'},
+          {e:'⬇️',t:'Menor punto de ebullición',bin:'e'},
+          {e:'💨',t:'Quitar gases disueltos',bin:'d'},
+        ],
+        ex:'Filtrar (Δp), evaporar (menor Teb), desgasificar (quitar gases).'},
+    ]
+  },
+
+  /* ====================== BLOQUE ENFRIAMIENTO (51-60) ====================== */
+  {
+    id:51, area:'frio', emoji:'❄️', name:'Principios del Frío',
+    intro:'Por qué controlamos la temperatura.',
+    achs:[], steps:[
+      {type:'quiz', icon:'🔥', q:'¿Por qué hay que disipar el calor de una reacción exotérmica?',
+        opts:[ {e:'🛡️',t:'Para evitar descomposición y reacciones secundarias',ok:true},{e:'🎨',t:'Para cambiar el color'},{e:'🔊',t:'Para hacer ruido'},{e:'💤',t:'Para que sea más lenta sin razón' } ],
+        ex:'Las exotérmicas generan calor que, sin disipar, causa <b>descomposición</b> o reacciones no deseadas.'},
+      {type:'quiz', icon:'🎯', q:'La temperatura afecta directamente a…',
+        opts:[ {e:'⚗️',t:'Cinética, equilibrio y selectividad de la reacción',ok:true},{e:'🌈',t:'Solo el color'},{e:'📏',t:'Solo el tamaño del matraz'},{e:'🔇',t:'Solo el sonido' } ],
+        ex:'La temperatura controla <b>cinética, equilibrio y selectividad</b>: por eso el control térmico es clave.'},
+    ]
+  },
+  {
+    id:52, area:'frio', emoji:'🔁', name:'Ciclo de Refrigeración',
+    intro:'Compresión de vapor en 4 etapas.',
+    achs:[], steps:[
+      {type:'order', icon:'🔄', q:'Ordena las 4 etapas del ciclo por compresión de vapor.',
+        items:[ {t:'Compresión: sube presión y temperatura',rank:1},{t:'Condensación: libera calor, pasa a líquido',rank:2},{t:'Expansión: cae presión y temperatura',rank:3},{t:'Evaporación: absorbe calor del interior',rank:4} ],
+        ex:'Compresión → condensación → expansión → evaporación. Así se traslada el calor de adentro hacia afuera.'},
+      {type:'quiz', icon:'📈', q:'¿Qué mide el COP (Coeficiente de Rendimiento)?',
+        opts:[ {e:'⚡',t:'Capacidad de enfriamiento vs potencia consumida',ok:true},{e:'🎨',t:'El color del gas'},{e:'📏',t:'El tamaño del equipo'},{e:'🔊',t:'El ruido' } ],
+        ex:'El <b>COP</b> relaciona enfriamiento con potencia; equipos de laboratorio alcanzan COP de 1.5 a 3.0.'},
+    ]
+  },
+  {
+    id:53, area:'frio', emoji:'🧊', name:'Refrigeradores',
+    intro:'Rangos de conservación.',
+    achs:[], steps:[
+      {type:'classify', icon:'🌡️', q:'Asigna cada equipo a su rango de temperatura.',
+        bins:[ {id:'r',name:'🥬 2-8 °C'},{id:'c',name:'🧊 -20/-30 °C'},{id:'u',name:'🥶 -40/-80 °C'} ],
+        pieces:[
+          {e:'💉',t:'Refrigerador de vacunas y enzimas',bin:'r'},
+          {e:'🧫',t:'Congelador de muestras biológicas',bin:'c'},
+          {e:'🧬',t:'Ultracongelador de células madre',bin:'u'},
+        ],
+        ex:'Refrigerador 2-8 °C, congelador -20/-30 °C, ultracongelador -40 a -80 °C.'},
+      {type:'quiz', icon:'🔋', q:'¿Qué necesita un ultracongelador para no perder muestras irremplazables?',
+        opts:[ {e:'🔌',t:'Respaldo de energía (UPS) y monitoreo remoto',ok:true},{e:'🎨',t:'Pintura especial'},{e:'🔊',t:'Altavoces'},{e:'🪟',t:'Una ventana' } ],
+        ex:'Requiere <b>UPS</b> y monitoreo remoto que alerte de fallos de temperatura.'},
+    ]
+  },
+  {
+    id:54, area:'frio', emoji:'🧂', name:'Baños de Hielo',
+    intro:'Mezclas eutécticas y baño María frío.',
+    achs:[], steps:[
+      {type:'quiz', icon:'🧂', q:'¿Por qué una mezcla de hielo + sal enfría más que el hielo solo?',
+        opts:[ {e:'⬇️',t:'La mezcla eutéctica baja del punto de congelación del agua',ok:true},{e:'🔥',t:'Genera calor'},{e:'🎨',t:'Cambia de color'},{e:'🔊',t:'Vibra más' } ],
+        ex:'La <b>mezcla eutéctica</b> (hielo+NaCl) alcanza temperaturas <b>bajo 0 °C</b> (hasta ~-20 °C).'},
+      {type:'slider', icon:'🌡️', q:'¿A qué temperatura mantiene un baño María termostático (precisión)?',
+        min:-20, max:100, target:37, tol:8, unit:'°C',
+        ex:'Un baño termostático mantiene temperaturas fijas con ±0.1 °C; 37 °C es típico para procesos biológicos.'},
+    ]
+  },
+  {
+    id:55, area:'frio', emoji:'💧', name:'Chillers',
+    intro:'Recirculación de fluido refrigerante.',
+    achs:[], steps:[
+      {type:'classify', icon:'🆚', q:'¿Chiller enfriado por aire o por agua? Arrastra.',
+        bins:[ {id:'aire',name:'🌬️ Por aire'},{id:'agua',name:'💧 Por agua'} ],
+        pieces:[
+          {e:'📦',t:'Autocontenido, sin suministro de agua',bin:'aire'},
+          {e:'🏚️',t:'Ideal con infraestructura limitada',bin:'aire'},
+          {e:'⚡',t:'Mayor eficiencia para alta carga térmica',bin:'agua'},
+          {e:'🔌',t:'Requiere conexión a suministro de agua',bin:'agua'},
+        ],
+        ex:'Por aire: autocontenido, fácil. Por agua: más eficiente para grandes cargas, pero requiere agua.'},
+      {type:'quiz', icon:'🎯', q:'Precisión típica de un chiller de recirculación:',
+        opts:[ {e:'🎯',t:'±0.5 °C',ok:true},{e:'📏',t:'±10 °C'},{e:'🌡️',t:'±50 °C'},{e:'❌',t:'Sin precisión' } ],
+        ex:'Los chillers mantienen temperatura con precisión de <b>±0.5 °C</b>.'},
+    ]
+  },
+  {
+    id:56, area:'frio', emoji:'🥶', name:'Criogenia',
+    intro:'Nitrógeno y helio líquidos.',
+    achs:[], steps:[
+      {type:'classify', icon:'🌡️', q:'Une cada criógeno con su temperatura.',
+        bins:[ {id:'n2',name:'💨 N₂ líquido'},{id:'he',name:'🎈 He líquido'} ],
+        pieces:[
+          {e:'🌡️',t:'-196 °C (el más común)',bin:'n2'},
+          {e:'🔬',t:'-269 °C (investigación avanzada)',bin:'he'},
+        ],
+        ex:'Nitrógeno líquido: <b>-196 °C</b>. Helio líquido: <b>-269 °C</b>, para superconductividad y física.'},
+      {type:'classify', icon:'🛡️', q:'¿Práctica segura con criógenos? Arrastra.',
+        bins:[ {id:'si',name:'✅ Sí'},{id:'no',name:'❌ No'} ],
+        pieces:[
+          {e:'🧤',t:'Guantes criogénicos y gafas',bin:'si'},
+          {e:'🌬️',t:'Ventilación adecuada',bin:'si'},
+          {e:'🔒',t:'Cerrar herméticamente un recipiente con LN₂',bin:'no'},
+          {e:'✋',t:'Tocar directamente el líquido',bin:'no'},
+        ],
+        ex:'Guantes, gafas y ventilación. <b>Nunca cierres hermético</b> con LN₂ (riesgo de explosión por evaporación).'},
+    ]
+  },
+  {
+    id:57, area:'frio', emoji:'⚡', name:'Enfriadores Peltier',
+    intro:'Termoeléctricos, sin partes móviles.',
+    achs:[], steps:[
+      {type:'quiz', icon:'🔌', q:'¿En qué se basa el efecto Peltier?',
+        opts:[ {e:'🔋',t:'Pasar corriente por semiconductores: un lado se enfría',ok:true},{e:'💧',t:'Evaporar agua'},{e:'🔥',t:'Quemar gas'},{e:'🌬️',t:'Soplar aire' } ],
+        ex:'Al pasar corriente por dos semiconductores, un lado se enfría y otro se calienta: control preciso sin partes móviles.'},
+      {type:'classify', icon:'⚖️', q:'¿Ventaja o limitación del Peltier? Arrastra.',
+        bins:[ {id:'v',name:'✅ Ventaja'},{id:'l',name:'⚠️ Limitación'} ],
+        pieces:[
+          {e:'🤫',t:'Sin partes móviles, silencioso',bin:'v'},
+          {e:'📦',t:'Compacto y portátil',bin:'v'},
+          {e:'🎯',t:'Sin vibración (ideal para óptica)',bin:'v'},
+          {e:'📉',t:'Menor capacidad que la compresión',bin:'l'},
+          {e:'🔋',t:'Eficiencia baja (COP 0.5-1.0)',bin:'l'},
+        ],
+        ex:'Ventajas: silencioso, compacto, sin vibración. Limitación: menor capacidad y eficiencia.'},
+    ]
+  },
+  {
+    id:58, area:'frio', emoji:'🧪', name:'Condensadores',
+    intro:'Liebig, Graham, Allihn y reflujo.',
+    achs:[], steps:[
+      {type:'classify', icon:'🔬', q:'Une cada condensador con su rasgo.',
+        bins:[ {id:'lie',name:'➖ Liebig'},{id:'gra',name:'🌀 Graham'},{id:'all',name:'🫧 Allihn'},{id:'ref',name:'🔁 Reflujo'} ],
+        pieces:[
+          {e:'📏',t:'Tubo recto, uso general',bin:'lie'},
+          {e:'🌀',t:'Serpentín en espiral, gran superficie',bin:'gra'},
+          {e:'⚪',t:'Bulbos internos, eficiencia intermedia',bin:'all'},
+          {e:'♻️',t:'Devuelve el disolvente al matraz',bin:'ref'},
+        ],
+        ex:'Liebig (recto), Graham (serpentín), Allihn (bulbos), reflujo (retorna disolvente).'},
+      {type:'quiz', icon:'🌡️', q:'Temperatura típica del agua de circulación de un condensador:',
+        opts:[ {e:'🌡️',t:'10-20 °C',ok:true},{e:'🔥',t:'80-90 °C'},{e:'🧊',t:'-50 °C'},{e:'☀️',t:'100 °C' } ],
+        ex:'El agua de refrigeración circula a <b>10-20 °C</b>; para vapores muy fríos se usa agua-hielo o glicol.'},
+    ]
+  },
+  {
+    id:59, area:'frio', emoji:'🛠️', name:'Selección y Mantenimiento',
+    intro:'Criterios de compra y cuidado.',
+    achs:[], steps:[
+      {type:'classify', icon:'📋', q:'Agrupa cada criterio de selección.',
+        bins:[ {id:'tc',name:'🌡️ Temperatura/capacidad'},{id:'ee',name:'⚡ Espacio/eficiencia'},{id:'nc',name:'📜 Normativa/costo'} ],
+        pieces:[
+          {e:'🎯',t:'Precisión y estabilidad térmica',bin:'tc'},
+          {e:'❄️',t:'Rango de temperatura requerido',bin:'tc'},
+          {e:'🔌',t:'Consumo energético',bin:'ee'},
+          {e:'📐',t:'Espacio disponible',bin:'ee'},
+          {e:'✅',t:'Cumplimiento FDA/ISO/GMP',bin:'nc'},
+          {e:'💰',t:'Costo total de propiedad (TCO)',bin:'nc'},
+        ],
+        ex:'Temperatura/capacidad, espacio/eficiencia y normativa/costo guían la elección del equipo.'},
+      {type:'classify', icon:'🔧', q:'¿Mantenimiento preventivo correcto? Arrastra.',
+        bins:[ {id:'si',name:'✅ Sí'},{id:'no',name:'❌ No'} ],
+        pieces:[
+          {e:'🧹',t:'Limpiar serpentines y filtros',bin:'si'},
+          {e:'🌡️',t:'Calibrar sensores de temperatura',bin:'si'},
+          {e:'🛢️',t:'Monitorear nivel de refrigerante',bin:'si'},
+          {e:'🙈',t:'Ignorar las alarmas',bin:'no'},
+        ],
+        ex:'Limpia serpentines, calibra sensores y vigila el refrigerante. Nunca ignores las alarmas.'},
+    ]
+  },
+  {
+    id:60, area:'frio', emoji:'🎓', name:'GRAN EXAMEN FINAL',
+    intro:'Demuestra que eres un químico de laboratorio completo.',
+    achs:['frio'], steps:[
+      {type:'order', icon:'🔁', q:'El ciclo de refrigeración, en orden.',
+        items:[ {t:'Compresión',rank:1},{t:'Condensación',rank:2},{t:'Expansión',rank:3},{t:'Evaporación',rank:4} ],
+        ex:'Compresión → condensación → expansión → evaporación.'},
+      {type:'quiz', icon:'❄️', q:'Temperatura del nitrógeno líquido:',
+        opts:[ {e:'🥶',t:'-196 °C',ok:true},{e:'🧊',t:'-20 °C'},{e:'🌡️',t:'0 °C'},{e:'☀️',t:'100 °C' } ],
+        ex:'Nitrógeno líquido a -196 °C.'},
+      {type:'classify', icon:'🧪', q:'Repaso final: une cada equipo con su área.',
+        bins:[ {id:'cal',name:'🔥 Calor'},{id:'frio',name:'❄️ Frío'},{id:'vac',name:'🌀 Vacío'} ],
+        pieces:[
+          {e:'🔵',t:'Mechero Bunsen',bin:'cal'},
+          {e:'🧊',t:'Ultracongelador',bin:'frio'},
+          {e:'🌪️',t:'Bomba de paletas',bin:'vac'},
+          {e:'🛁',t:'Baño María',bin:'cal'},
+          {e:'🧪',t:'Condensador Liebig',bin:'frio'},
+        ],
+        ex:'Calor (mechero, baño María), frío (ultracongelador, condensador), vacío (bomba).'},
+      {type:'slider', icon:'🏆', q:'Reto final — Regla Delta-20: disolvente hierve a 50 °C, ¿baño a…?',
+        min:40, max:110, target:70, tol:6, unit:'°C',
+        ex:'Delta-20: baño 20 °C por encima → 50+20 = <b>70 °C</b>. ¡Eres un químico graduado! 🎓'},
+    ]
+  },
+
+];
+
+/* ============================================================
+   UTILIDADES UI
+   ============================================================ */
+const $ = sel => document.querySelector(sel);
+const screens = {home:$('#screen-home'), map:$('#screen-map'), play:$('#screen-play'), win:$('#screen-win')};
+function show(name){ Object.values(screens).forEach(s=>s.classList.add('hidden')); screens[name].classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); }
+
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function feedback(msg, kind='good'){
+  const f=$('#feedback'); f.className=''+kind; f.textContent=msg;
+  f.classList.add('show', kind);
+  clearTimeout(feedback._t); feedback._t=setTimeout(()=>f.classList.remove('show'), 1500);
+}
+function achievement(key){
+  if(State.achievements.has(key)) return;
+  State.achievements.add(key);
+  const a=ACH[key]; if(!a) return;
+  const el=$('#achievement');
+  el.querySelector('.am').textContent=a.em;
+  el.querySelector('.at b').textContent=a.t;
+  el.querySelector('.at span').textContent=a.d;
+  el.classList.add('show'); Sound.star();
+  clearTimeout(achievement._t); achievement._t=setTimeout(()=>el.classList.remove('show'),3200);
+}
+
+/* HUD */
+function updHUD(){
+  $('#hudScore').textContent=State.totalScore;
+  $('#hudTokens').textContent=State.tokens;
+  $('#hudLevel').textContent=State.cur ? State.cur.id : '–';
+  $('#hudLives').textContent='🧪'.repeat(Math.max(0,State.lives)) || '—';
+  const lv=State.cur;
+  if(lv){
+    const prog = State.step / lv.steps.length;
+    $('#hudProg').style.width=(prog*100)+'%';
+    const earned = starsForMistakes(State.mistakes);
+    $('#hudStars').textContent='★'.repeat(earned)+'☆'.repeat(3-earned);
+  } else {
+    $('#hudProg').style.width='0%'; $('#hudStars').textContent='☆☆☆';
+  }
+}
+function starsForMistakes(m){ return m===0?3 : m<=2?2 : m<=4?1 : 1; }
+
+/* puntos volando */
+function flyPoints(x,y,txt,color){
+  const d=document.createElement('div');
+  d.textContent=txt;
+  d.style.cssText=`position:fixed; left:${x}px; top:${y}px; transform:translate(-50%,-50%);
+    font-weight:900; font-size:22px; color:${color}; z-index:300; pointer-events:none;
+    text-shadow:0 2px 6px rgba(0,0,0,.5); transition:transform .9s ease-out, opacity .9s;`;
+  document.body.appendChild(d);
+  requestAnimationFrame(()=>{ d.style.transform='translate(-50%,-140px)'; d.style.opacity='0'; });
+  setTimeout(()=>d.remove(),950);
+}
+
+/* ============================================================
+   FLUJO DE JUEGO
+   ============================================================ */
+function buildMap(){
+  const grid=$('#levelGrid'); grid.innerHTML='';
+  LEVELS.forEach(lv=>{
+    const locked = lv.id > State.unlocked;
+    const stars = State.best[lv.id]||0;
+    const el=document.createElement('div');
+    el.className='lvl'+(locked?' locked':'');
+    el.innerHTML=`
+      <div class="em">${lv.emoji}</div>
+      <div class="n">Nivel ${lv.id}</div>
+      <div class="t">${lv.name}</div>
+      ${locked?'<div class="lk">🔒</div>':''}
+      ${(!locked&&stars>0)?`<div class="done">${'★'.repeat(stars)}</div>`:''}`;
+    if(!locked){ el.addEventListener('pointerup',()=>{Sound.click(); startLevel(lv.id);}); }
+    grid.appendChild(el);
+  });
+}
+
+function startLevel(id){
+  State.cur = LEVELS.find(l=>l.id===id);
+  State.lives = 3; State.levelScore=0; State.step=0; State.mistakes=0;
+  $('#playTag').textContent = `Estación ${id} · ${State.cur.name}`;
+  Sound.level();
+  show('play'); updHUD(); renderStep();
+}
+
+function renderStep(){
+  const lv=State.cur;
+  if(State.step >= lv.steps.length){ winLevel(); return; }
+  const st = lv.steps[State.step];
+  State.hintShownThisStep=false;
+  $('#mIcon').textContent = st.icon||'🎯';
+  const mt=$('#mText'); mt.innerHTML = st.q + '<small id="mSub"></small>';
+  $('#mSub').textContent = `Reto ${State.step+1} de ${lv.steps.length}`;
+  const area=$('#gameArea'); area.innerHTML='';
+  updHUD();
+
+  // Barra de pista de PAGO: solo se ve la pista si gastas tokens 🪙
+  if(st.ex){
+    const bar=document.createElement('div'); bar.className='hint-bar';
+    const hb=document.createElement('button'); hb.className='btn-hint'; hb.id='hintBtn';
+    hb.innerHTML=`💡 Comprar pista · ${HINT_COST} 🪙`;
+    hb.disabled = State.tokens < HINT_COST;
+    hb.addEventListener('pointerup', ()=>buyHint(st));
+    bar.appendChild(hb);
+    area.appendChild(bar);
+    const tip=document.createElement('div'); tip.className='token-tip';
+    tip.id='tokenTip';
+    tip.textContent = State.tokens < HINT_COST
+      ? `Necesitas ${HINT_COST} 🪙 (tienes ${State.tokens}). Gana tokens acertando para desbloquear pistas.`
+      : `Tienes ${State.tokens} 🪙. Las explicaciones solo aparecen si compras la pista.`;
+    area.appendChild(tip);
+  }
+
+  ({quiz:renderQuiz, classify:renderClassify, order:renderOrder, slider:renderSlider})[st.type](st, area);
+}
+
+/* comprar pista con tokens */
+function buyHint(st){
+  if(State.hintShownThisStep) return;
+  if(State.tokens < HINT_COST){
+    feedback('Te faltan tokens 🪙 — ¡acierta para ganarlos!','info'); Sound.bad(); return;
+  }
+  State.tokens -= HINT_COST;
+  State.hintShownThisStep=true;
+  updHUD(); Sound.pick();
+  const btn=$('#hintBtn'); if(btn){ btn.disabled=true; btn.innerHTML='💡 Pista comprada'; }
+  const tip=$('#tokenTip'); if(tip) tip.remove();
+  const box=document.createElement('div'); box.className='hint-box'; box.innerHTML='💡 <b>Pista:</b> '+st.ex;
+  // insertar la pista justo después de la barra
+  const bar=document.querySelector('.hint-bar');
+  if(bar && bar.parentNode) bar.parentNode.insertBefore(box, bar.nextSibling);
+  else $('#gameArea').appendChild(box);
+  feedback('Pista desbloqueada 🔓 (−'+HINT_COST+' 🪙)','info');
+}
+
+/* economía de tokens */
+const HINT_COST = 3;        // cuesta 3 🪙 ver una pista
+const TOKENS_PER_CORRECT = 1;   // ganas 1 🪙 por cada reto acertado
+const TOKENS_LEVEL_CLEAR = 3;   // +3 🪙 al superar un nivel
+
+/* avanzar / fallar */
+function stepCorrect(bonus=0, ex=''){
+  Sound.good(); streak++;
+  if(streak>=5) achievement('racha');
+  const gain = 100 + bonus;
+  State.levelScore += gain; State.totalScore += gain;
+  // ganas tokens al acertar — son la moneda para comprar pistas
+  State.tokens += TOKENS_PER_CORRECT;
+  Sound.star();
+  feedback('¡Correcto! +'+gain+' pts  ·  +'+TOKENS_PER_CORRECT+' 🪙', 'good');
+  updHUD();
+  // NOTA: la explicación ya NO se muestra gratis; solo si el jugador compra la pista.
+  setTimeout(()=>{ State.step++; renderStep(); }, 950);
+}
+function stepWrong(ex=''){
+  Sound.bad(); streak=0;
+  State.mistakes++;
+  State.lives--;
+  State.totalScore = Math.max(0, State.totalScore-40);
+  State.levelScore = Math.max(0, State.levelScore-40);
+  updHUD();
+  if(State.lives<=0){
+    feedback('Sin matraces 🧪 — repite el nivel', 'bad');
+    setTimeout(()=>{ failLevel(); }, 1400);
+  } else {
+    feedback('¡Casi! Pierdes 40 pts y un 🧪. Inténtalo de nuevo 💪', 'bad');
+  }
+}
+
+function failLevel(){
+  // retroceder de nivel: si está más allá del 1, baja una estación
+  const cur=State.cur.id;
+  feedback('Volvemos a intentarlo 💪','info');
+  setTimeout(()=> startLevel(cur), 600);   // reinicia el mismo nivel
+}
+
+function winLevel(){
+  Sound.win();
+  const stars = starsForMistakes(State.mistakes);
+  if((State.best[State.cur.id]||0) < stars) State.best[State.cur.id]=stars;
+  if(State.cur.id===State.unlocked && State.unlocked<LEVELS.length) State.unlocked++;
+  // bonus de tokens: base + extra por nivel perfecto (incentivo a no usar pistas)
+  const tokenBonus = TOKENS_LEVEL_CLEAR + (State.mistakes===0 ? 2 : 0);
+  State.tokens += tokenBonus;
+  achievement('primer');
+  if(State.mistakes===0) achievement('perfecto');
+  (State.cur.achs||[]).forEach(a=>achievement(a));
+  if(Object.keys(State.best).length===LEVELS.length && Object.values(State.best).every(v=>v>0)){
+    achievement('cient');
+  }
+
+  $('#winStars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('#winLevelScore').textContent=State.levelScore;
+  $('#winTotal').textContent=State.totalScore;
+  $('#winTokens').textContent='+'+tokenBonus+' 🪙  (total '+State.tokens+')';
+  const msgs={3:'¡Perfecto! Mano firme de químico experto. 💎 +2 🪙 extra por no fallar.',2:'¡Muy bien! Casi sin errores. 👏',1:'¡Aprobado! Repasa y vuelve por las 3 estrellas. 🌟'};
+  $('#winMsg').textContent=msgs[stars];
+  $('#winTitle').textContent = (State.cur.id===LEVELS.length) ? '¡Laboratorio completado!' : '¡Nivel superado!';
+  $('#winEmoji').textContent = (State.cur.id===LEVELS.length) ? '🎓' : (stars===3?'🏆':'🎉');
+  const isLast = State.cur.id>=LEVELS.length;
+  $('#btnNext').classList.toggle('hidden', isLast);
+  buildMap();
+  show('win');
+}
+
+/* ============================================================
+   MECÁNICA: QUIZ (elegir tocando)
+   ============================================================ */
+function renderQuiz(st, area){
+  const box=document.createElement('div'); box.className='options';
+  const opts = shuffle(st.opts);
+  let answered=false;
+  opts.forEach(o=>{
+    const b=document.createElement('button'); b.className='opt';
+    b.innerHTML=`<span class="oem">${o.e}</span><span>${o.t}</span>`;
+    b.addEventListener('pointerup', ev=>{
+      if(answered) return;
+      Sound.click();
+      if(o.ok){
+        answered=true; b.classList.add('correct');
+        flyPoints(ev.clientX, ev.clientY, '+100','#2bd66f');
+        stepCorrect(0, st.ex);
+      } else {
+        b.classList.add('wrong');
+        flyPoints(ev.clientX, ev.clientY, '-40','#ff5a6e');
+        stepWrong(st.ex);
+        setTimeout(()=>b.classList.remove('wrong'),500);
+      }
+    });
+    box.appendChild(b);
+  });
+  area.appendChild(box);
+}
+
+/* ============================================================
+   MECÁNICA: CLASSIFY (arrastrar a contenedores)
+   ============================================================ */
+function renderClassify(st, area){
+  const piecesWrap=document.createElement('div'); piecesWrap.className='pieces';
+  const binsWrap=document.createElement('div'); binsWrap.className='bins';
+  const binEls={};
+  st.bins.forEach(b=>{
+    const el=document.createElement('div'); el.className='bin'; el.dataset.bin=b.id;
+    el.innerHTML=`<h4>${b.name}</h4><div class="got"></div>`;
+    binsWrap.appendChild(el); binEls[b.id]=el;
+  });
+  let remaining = st.pieces.length;
+  shuffle(st.pieces).forEach(p=>{
+    const el=document.createElement('div'); el.className='piece';
+    el.innerHTML=`<span class="pem">${p.e}</span>${p.t}`;
+    el.dataset.bin=p.bin;
+    makeDraggable(el, binEls, (binId, pieceEl, ev)=>{
+      if(binId===p.bin){
+        pieceEl.classList.add('placed');
+        const got=binEls[binId].querySelector('.got');
+        const clone=document.createElement('div'); clone.className='piece placed';
+        clone.innerHTML=`<span class="pem">${p.e}</span>${p.t}`;
+        got.appendChild(clone);
+        pieceEl.remove();
+        Sound.drop(); flyPoints(ev.clientX,ev.clientY,'+25','#2bd66f');
+        remaining--;
+        State.levelScore+=25; State.totalScore+=25; updHUD();
+        if(remaining===0){ setTimeout(()=>stepCorrect(50, st.ex), 250); }
+        else feedback('¡Bien colocado! ✅','good');
+      } else {
+        Sound.bad(); flyPoints(ev.clientX,ev.clientY,'-40','#ff5a6e');
+        stepWrong('');
+        feedback('Ahí no va 🤔 ¡vuelve a intentarlo!','bad');
+      }
+    });
+    piecesWrap.appendChild(el);
+  });
+  area.appendChild(piecesWrap);
+  area.appendChild(binsWrap);
+}
+
+/* arrastre genérico con pointer events (funciona táctil + ratón) */
+function makeDraggable(el, binEls, onDrop){
+  let dragging=false, ox=0, oy=0, ghost=null, startX=0, startY=0;
+  el.addEventListener('pointerdown', e=>{
+    if(el.classList.contains('placed')) return;
+    e.preventDefault(); dragging=true;
+    el.setPointerCapture(e.pointerId);
+    const r=el.getBoundingClientRect();
+    ox=e.clientX-r.left; oy=e.clientY-r.top; startX=e.clientX; startY=e.clientY;
+    ghost=el.cloneNode(true); ghost.classList.add('dragging');
+    ghost.style.cssText+=`position:fixed; left:${r.left}px; top:${r.top}px; width:${r.width}px; margin:0; pointer-events:none; z-index:999;`;
+    document.body.appendChild(ghost);
+    el.style.visibility='hidden';
+    Sound.pick();
+  });
+  el.addEventListener('pointermove', e=>{
+    if(!dragging||!ghost) return;
+    ghost.style.left=(e.clientX-ox)+'px';
+    ghost.style.top=(e.clientY-oy)+'px';
+    // resaltar bin bajo el dedo
+    Object.values(binEls).forEach(b=>b.classList.remove('hot'));
+    const t=document.elementFromPoint(e.clientX,e.clientY);
+    const bin=t&&t.closest? t.closest('.bin'):null;
+    if(bin) bin.classList.add('hot');
+  });
+  el.addEventListener('pointerup', e=>{
+    if(!dragging) return; dragging=false;
+    if(ghost){ ghost.remove(); ghost=null; }
+    el.style.visibility='';
+    Object.values(binEls).forEach(b=>b.classList.remove('hot'));
+    const t=document.elementFromPoint(e.clientX,e.clientY);
+    const bin=t&&t.closest? t.closest('.bin'):null;
+    if(bin){ onDrop(bin.dataset.bin, el, e); }
+  });
+  el.addEventListener('pointercancel', ()=>{ dragging=false; if(ghost){ghost.remove();ghost=null;} el.style.visibility=''; });
+}
+
+/* ============================================================
+   MECÁNICA: ORDER (reordenar arrastrando verticalmente)
+   ============================================================ */
+function renderOrder(st, area){
+  const list=document.createElement('div'); list.className='seq-list';
+  const items=shuffle(st.items);
+  items.forEach((it)=>{
+    const el=document.createElement('div'); el.className='seq-item';
+    el.dataset.rank=it.rank;
+    el.innerHTML=`<span class="num">≡</span><span>${it.t}</span><span class="grip">⠿</span>`;
+    list.appendChild(el);
+  });
+  enableReorder(list);
+  const btn=document.createElement('button'); btn.className='btn green wide'; btn.style.marginTop='12px';
+  btn.textContent='✓ Comprobar orden';
+  btn.addEventListener('pointerup', ev=>{
+    Sound.click();
+    const order=[...list.children].map(c=>+c.dataset.rank);
+    const ok = order.every((r,i)=> r===i+1);
+    if(ok){
+      [...list.children].forEach(c=>c.style.borderColor='var(--verde)');
+      flyPoints(ev.clientX,ev.clientY,'+100','#2bd66f');
+      stepCorrect(0, st.ex);
+    } else {
+      [...list.children].forEach((c,i)=>{ c.style.borderColor = (+c.dataset.rank===i+1)?'var(--verde)':'var(--rojo)'; });
+      flyPoints(ev.clientX,ev.clientY,'-40','#ff5a6e');
+      stepWrong('');
+      feedback('Casi… revisa el orden 🔁','bad');
+    }
+  });
+  area.appendChild(list); area.appendChild(btn);
+}
+function enableReorder(list){
+  let dragEl=null;
+  list.querySelectorAll('.seq-item').forEach(item=>{
+    item.addEventListener('pointerdown', e=>{
+      e.preventDefault(); dragEl=item; item.classList.add('dragging');
+      item.setPointerCapture(e.pointerId); Sound.pick();
+    });
+    item.addEventListener('pointermove', e=>{
+      if(!dragEl) return;
+      const after=getAfter(list, e.clientY);
+      if(after==null) list.appendChild(dragEl);
+      else list.insertBefore(dragEl, after);
+    });
+    item.addEventListener('pointerup', ()=>{ if(dragEl){dragEl.classList.remove('dragging'); dragEl=null; Sound.drop();} });
+    item.addEventListener('pointercancel', ()=>{ if(dragEl){dragEl.classList.remove('dragging'); dragEl=null;} });
+  });
+  function getAfter(container, y){
+    const els=[...container.querySelectorAll('.seq-item:not(.dragging)')];
+    return els.reduce((closest,child)=>{
+      const box=child.getBoundingClientRect();
+      const off=y-box.top-box.height/2;
+      if(off<0 && off>closest.offset) return {offset:off, element:child};
+      return closest;
+    }, {offset:-Infinity, element:null}).element;
+  }
+}
+
+/* ============================================================
+   MECÁNICA: SLIDER (ajustar termómetro/valor)
+   ============================================================ */
+function renderSlider(st, area){
+  const wrap=document.createElement('div'); wrap.className='gauge-wrap';
+  const span = st.max-st.min;
+  const startVal = Math.round((st.min+st.max)/2);
+  wrap.innerHTML=`
+    <div class="thermo">
+      <div class="tube"><div class="fill" id="thFill"></div></div>
+      <div class="bulb"></div>
+    </div>
+    <div class="tval"><span id="thVal">${startVal}</span>${st.unit}
+      <small>arrastra para ajustar</small></div>`;
+  area.appendChild(wrap);
+
+  const rng=document.createElement('input'); rng.type='range';
+  rng.min=st.min; rng.max=st.max; rng.value=startVal; rng.step=1;
+  area.appendChild(rng);
+
+  const band=document.createElement('div'); band.className='target-band';
+  band.textContent=`Rango válido: ${st.min}${st.unit} a ${st.max}${st.unit}`;
+  area.appendChild(band);
+
+  const fill=$('#thFill'), val=$('#thVal');
+  function paint(v){
+    val.textContent=v;
+    fill.style.height=((v-st.min)/span*100)+'%';
+    if(Math.random()<0.3) Sound.bubble();
+  }
+  paint(startVal);
+  rng.addEventListener('input', ()=>paint(+rng.value));
+
+  const btn=document.createElement('button'); btn.className='btn green wide'; btn.style.marginTop='14px';
+  btn.textContent='✓ Fijar temperatura';
+  btn.addEventListener('pointerup', ev=>{
+    Sound.click();
+    const v=+rng.value;
+    if(Math.abs(v-st.target)<=st.tol){
+      flyPoints(ev.clientX,ev.clientY,'+100','#2bd66f');
+      Sound.fire();
+      stepCorrect(0, st.ex);
+    } else {
+      flyPoints(ev.clientX,ev.clientY,'-40','#ff5a6e');
+      const dir = v<st.target ? 'más alto ⬆️' : 'más bajo ⬇️';
+      stepWrong('');
+      feedback('Aún no… prueba un valor '+dir,'bad');
+    }
+  });
+  area.appendChild(btn);
+}
+
+/* ============================================================
+   BOTONES / NAVEGACIÓN
+   ============================================================ */
+$('#btnStart').addEventListener('pointerup', ()=>{ Sound.setOn(true); Sound.click(); buildMap(); show('map'); });
+$('#btnBack').addEventListener('pointerup', ()=>{ Sound.click(); buildMap(); show('map'); State.cur=null; updHUD(); });
+$('#btnToMap').addEventListener('pointerup', ()=>{ Sound.click(); buildMap(); show('map'); State.cur=null; updHUD(); });
+$('#btnRetry').addEventListener('pointerup', ()=>{ Sound.click(); startLevel(State.cur.id); });
+$('#btnNext').addEventListener('pointerup', ()=>{
+  Sound.click();
+  const next=State.cur.id+1;
+  if(next<=LEVELS.length && next<=State.unlocked) startLevel(next);
+  else { buildMap(); show('map'); State.cur=null; updHUD(); }
+});
+$('#btnResetAll').addEventListener('pointerup', ()=>{
+  State.totalScore=0; State.tokens=0; State.unlocked=1; State.best={}; State.cur=null;
+  State.achievements.clear(); streak=0;
+  updHUD(); buildMap(); feedback('Progreso reiniciado 🔄','info'); Sound.click();
+});
+$('#soundToggle').addEventListener('pointerup', ()=>{
+  const now=!Sound.isOn(); Sound.setOn(now);
+  $('#soundToggle').textContent = now?'🔊':'🔇';
+  if(now) Sound.click();
+});
+
+/* burbujas de fondo */
+(function bg(){
+  const w=$('#bgBubbles');
+  for(let i=0;i<14;i++){
+    const s=document.createElement('span');
+    const sz=8+Math.random()*26;
+    s.style.left=Math.random()*100+'vw';
+    s.style.width=s.style.height=sz+'px';
+    s.style.animationDuration=(9+Math.random()*12)+'s';
+    s.style.animationDelay=(-Math.random()*12)+'s';
+    w.appendChild(s);
+  }
+})();
+
+updHUD();
+</script>
+</body>
+</html>
